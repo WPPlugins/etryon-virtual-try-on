@@ -1,0 +1,249 @@
+<?php
+/**
+ * Admin menu and dashboard page. Registers etryon Try-On menu and dashboard view.
+ *
+ * @package etryon-virtual-try-on
+ */
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+class Etryon_Admin {
+
+	private static $instance = null;
+
+	private function is_etryon_admin_page() {
+		if ( ! is_admin() ) {
+			return false;
+		}
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only admin screen routing.
+		$page = isset( $_GET['page'] ) ? sanitize_text_field( wp_unslash( $_GET['page'] ) ) : '';
+		if ( $page && strpos( $page, 'etryon' ) !== false ) {
+			return true;
+		}
+		if ( function_exists( 'get_current_screen' ) ) {
+			$screen = get_current_screen();
+			if ( $screen && ! empty( $screen->id ) && strpos( (string) $screen->id, 'etryon' ) !== false ) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	private function truncate_text( $text, $max_len ) {
+		$text    = (string) $text;
+		$max_len = (int) $max_len;
+		if ( $max_len < 1 ) {
+			return '';
+		}
+		if ( function_exists( 'mb_strlen' ) && function_exists( 'mb_substr' ) ) {
+			if ( mb_strlen( $text ) <= $max_len ) {
+				return $text;
+			}
+			return mb_substr( $text, 0, max( 0, $max_len - 1 ) ) . '…';
+		}
+		if ( strlen( $text ) <= $max_len ) {
+			return $text;
+		}
+		return substr( $text, 0, max( 0, $max_len - 1 ) ) . '…';
+	}
+
+	private function normalize_domain_input( $input ) {
+		$input = trim( (string) $input );
+		if ( $input === '' ) {
+			return '';
+		}
+		$input = preg_replace( '#\s+#', '', $input );
+		if ( strpos( $input, '://' ) === false ) {
+			$input = 'https://' . $input;
+		}
+		$host = (string) wp_parse_url( $input, PHP_URL_HOST );
+		$host = strtolower( trim( $host ) );
+		$host = preg_replace( '#^www\.#', '', $host );
+		if ( $host === '' ) {
+			return '';
+		}
+		return $host;
+	}
+
+	private function handle_dashboard_post() {
+		if ( ! $this->is_etryon_admin_page() || ! current_user_can( 'manage_options' ) ) {
+			return;
+		}
+		if ( empty( $_POST['etryon_admin_action'] ) ) {
+			return;
+		}
+		if ( empty( $_POST['etryon_admin_nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['etryon_admin_nonce'] ) ), 'etryon_admin_dashboard' ) ) {
+			return;
+		}
+
+		$action = sanitize_text_field( wp_unslash( $_POST['etryon_admin_action'] ) );
+		if ( $action === 'save_api_key' ) {
+			$key = isset( $_POST['etryon_api_key'] ) ? sanitize_text_field( wp_unslash( $_POST['etryon_api_key'] ) ) : '';
+			$api = new Etryon_Api();
+			$validation = $api->validate_key_value( $key );
+			if ( empty( $validation['valid'] ) ) {
+				$msg = ! empty( $validation['error'] ) ? (string) $validation['error'] : __( 'Invalid API key.', 'etryon-virtual-try-on' );
+				set_transient( 'etryon_admin_apikey_error_' . get_current_user_id(), $msg, 60 );
+				wp_safe_redirect( add_query_arg( array( 'etryon_apikey_modal' => '1' ), remove_query_arg( array( 'etryon_admin_saved', 'etryon_apikey_modal' ) ) ) );
+				exit;
+			}
+
+			update_option( 'etryon_api_key', $key );
+			update_option( 'etryon_wizard_done', 1 );
+		}
+
+		if ( $action === 'save_domain' ) {
+			$domain_raw = isset( $_POST['etryon_bound_domain'] ) ? sanitize_text_field( wp_unslash( $_POST['etryon_bound_domain'] ) ) : '';
+			$domain     = $this->normalize_domain_input( $domain_raw );
+			update_option( 'etryon_bound_domain', $domain );
+		}
+
+		wp_safe_redirect( remove_query_arg( array( 'etryon_admin_saved', 'etryon_apikey_modal' ) ) . '&etryon_admin_saved=1' );
+		exit;
+	}
+
+	public static function get_instance() {
+		if ( null === self::$instance ) {
+			self::$instance = new self();
+		}
+		return self::$instance;
+	}
+
+	private function __construct() {
+		add_action( 'admin_menu', array( $this, 'register_menu' ), 20 );
+		add_action( 'admin_enqueue_scripts', array( $this, 'enqueue_assets' ) );
+		add_filter( 'admin_footer_text', array( $this, 'filter_admin_footer_text' ), 20 );
+		add_filter( 'update_footer', array( $this, 'filter_update_footer_text' ), 20 );
+	}
+
+	public function filter_admin_footer_text( $text ) {
+		if ( ! $this->is_etryon_admin_page() ) {
+			return $text;
+		}
+		return esc_html__( 'If Etryon Try-On helps your store, we’d really appreciate a quick ★★★★★ review on WordPress.org.', 'etryon-virtual-try-on' );
+	}
+
+	public function filter_update_footer_text( $text ) {
+		if ( ! $this->is_etryon_admin_page() ) {
+			return $text;
+		}
+		return '';
+	}
+
+	public function register_menu() {
+		$cap = 'manage_options';
+		add_menu_page(
+			__( 'Etryon Try-On', 'etryon-virtual-try-on' ),
+			__( 'Etryon Try-On', 'etryon-virtual-try-on' ),
+			$cap,
+			'etryon-dashboard',
+			array( $this, 'render_dashboard' ),
+			'dashicons-camera-alt',
+			56
+		);
+		add_submenu_page( 'etryon-dashboard', __( 'Dashboard', 'etryon-virtual-try-on' ), __( 'Dashboard', 'etryon-virtual-try-on' ), $cap, 'etryon-dashboard', array( $this, 'render_dashboard' ) );
+		add_submenu_page( 'etryon-dashboard', __( 'Generation settings', 'etryon-virtual-try-on' ), __( 'Generation settings', 'etryon-virtual-try-on' ), $cap, 'etryon-generation', array( Etryon_Settings::get_instance(), 'render_generation' ) );
+		add_submenu_page( 'etryon-dashboard', __( 'Text & Styles', 'etryon-virtual-try-on' ), __( 'Text & Styles', 'etryon-virtual-try-on' ), $cap, 'etryon-text-styles', array( Etryon_Settings::get_instance(), 'render_text_styles' ) );
+		add_submenu_page( 'etryon-dashboard', __( 'Images & Storage', 'etryon-virtual-try-on' ), __( 'Images & Storage', 'etryon-virtual-try-on' ), $cap, 'etryon-storage', array( Etryon_Settings::get_instance(), 'render_storage' ) );
+	}
+
+	public function enqueue_assets( $hook ) {
+		if ( strpos( $hook, 'etryon' ) === false ) {
+			return;
+		}
+		$css_path = ETRYON_TRYON_PLUGIN_DIR . 'admin/css/admin.css';
+		$js_path  = ETRYON_TRYON_PLUGIN_DIR . 'admin/js/admin.js';
+		$css_ver  = file_exists( $css_path ) ? (string) filemtime( $css_path ) : ETRYON_TRYON_VERSION;
+		$js_ver   = file_exists( $js_path ) ? (string) filemtime( $js_path ) : ETRYON_TRYON_VERSION;
+		wp_enqueue_style( 'etryon-admin', ETRYON_TRYON_PLUGIN_URL . 'admin/css/admin.css', array(), $css_ver );
+		wp_enqueue_script( 'etryon-admin', ETRYON_TRYON_PLUGIN_URL . 'admin/js/admin.js', array( 'jquery' ), $js_ver, true );
+
+		// Text & Styles preview reuses storefront modal styles.
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Admin screen routing only.
+		$page = isset( $_GET['page'] ) ? sanitize_text_field( wp_unslash( $_GET['page'] ) ) : '';
+		if ( 'etryon-text-styles' === $page ) {
+			$modal_css_path = ETRYON_TRYON_PLUGIN_DIR . 'public/css/modal.css';
+			$modal_css_ver  = file_exists( $modal_css_path ) ? (string) filemtime( $modal_css_path ) : ETRYON_TRYON_VERSION;
+			wp_enqueue_style( 'etryon-tryon-modal-preview', ETRYON_TRYON_PLUGIN_URL . 'public/css/modal.css', array(), $modal_css_ver );
+		}
+	}
+
+	public function render_dashboard() {
+		if ( ! current_user_can( 'manage_options' ) ) {
+			return;
+		}
+		$this->handle_dashboard_post();
+		$wizard_done = (int) get_option( 'etryon_wizard_done', 0 );
+		$api         = new Etryon_Api();
+		$credits     = $api->get_credits();
+		$api_key     = $api->get_api_key();
+		$api_key_error = '';
+		$error_key = 'etryon_admin_apikey_error_' . get_current_user_id();
+		$api_key_error = (string) get_transient( $error_key );
+		if ( $api_key_error !== '' ) {
+			delete_transient( $error_key );
+		}
+		$bound_domain = (string) get_option( 'etryon_bound_domain', '' );
+		$app_url     = ETRYON_APP_URL;
+		global $wpdb;
+		$table   = Etryon_DB::table_generations();
+		$recent  = array();
+		$recent_total = 0;
+		$jobs_total   = 0;
+		$jobs_today   = 0;
+		$jobs_month   = 0;
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only list pagination.
+		$recent_page  = isset( $_GET['paged'] ) ? absint( wp_unslash( $_GET['paged'] ) ) : 1;
+		$per_page     = 20;
+		if ( $recent_page < 1 ) {
+			$recent_page = 1;
+		}
+		$recent_total_pages = 1;
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery -- Custom etryon_generations table; live admin list and counts.
+		if ( $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $table ) ) === $table ) {
+			$recent_total = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(1) FROM %i', $table ) );
+			$jobs_total   = $recent_total;
+
+			$tz = function_exists( 'wp_timezone' ) ? wp_timezone() : new DateTimeZone( 'UTC' );
+			$now = new DateTimeImmutable( 'now', $tz );
+			$today_start = $now->setTime( 0, 0, 0 )->format( 'Y-m-d H:i:s' );
+			$month_start = $now->modify( 'first day of this month' )->setTime( 0, 0, 0 )->format( 'Y-m-d H:i:s' );
+			$jobs_today = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(1) FROM %i WHERE created_at >= %s', $table, $today_start ) );
+			$jobs_month = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(1) FROM %i WHERE created_at >= %s', $table, $month_start ) );
+
+			$recent_total_pages = $per_page > 0 ? (int) ceil( $recent_total / $per_page ) : 1;
+			if ( $recent_total_pages < 1 ) {
+				$recent_total_pages = 1;
+			}
+			if ( $recent_page > $recent_total_pages ) {
+				$recent_page = $recent_total_pages;
+			}
+			$offset = ( $recent_page - 1 ) * $per_page;
+			$recent = $wpdb->get_results(
+				$wpdb->prepare(
+					'SELECT id, task_id, product_id, variation_id, status, result_image_url, error_message, created_at FROM %i ORDER BY created_at DESC LIMIT %d OFFSET %d',
+					$table,
+					$per_page,
+					$offset
+				),
+				ARRAY_A
+			);
+			foreach ( $recent as &$row ) {
+				$product_title = (int) $row['product_id'] > 0 ? get_the_title( (int) $row['product_id'] ) : '';
+				$product_title = $product_title ? $product_title : __( 'Unknown product', 'etryon-virtual-try-on' );
+				$row['product_title_full']  = $product_title;
+				$row['product_title_short'] = $this->truncate_text( $product_title, 42 );
+			}
+			unset( $row );
+		}
+		// phpcs:enable WordPress.DB.DirectDatabaseQuery
+		$is_https = ( wp_parse_url( site_url(), PHP_URL_SCHEME ) === 'https' );
+		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- Read-only admin query args for notices and UI.
+		$etryon_admin_saved_get     = isset( $_GET['etryon_admin_saved'] );
+		$etryon_apikey_modal_open = isset( $_GET['etryon_apikey_modal'] ) && '1' === sanitize_text_field( wp_unslash( $_GET['etryon_apikey_modal'] ) );
+		// phpcs:enable WordPress.Security.NonceVerification.Recommended
+		include ETRYON_TRYON_PLUGIN_DIR . 'admin/views/dashboard.php';
+	}
+}

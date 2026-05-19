@@ -1,0 +1,106 @@
+<?php
+/**
+ * Server-side polling when modal is closed. Schedules a single event to poll etryon until task completes, then updates local row and downloads image.
+ *
+ * @package etryon-virtual-try-on
+ */
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+// phpcs:disable WordPress.DB.DirectDatabaseQuery -- Custom etryon_generations table; cron-side updates only.
+class Etryon_Background_Poll {
+
+	private static $instance = null;
+	const ACTION = 'etryon_background_poll';
+
+	public static function get_instance() {
+		if ( null === self::$instance ) {
+			self::$instance = new self();
+		}
+		return self::$instance;
+	}
+
+	private function __construct() {
+		add_action( self::ACTION, array( __CLASS__, 'poll_once' ) );
+	}
+
+	/**
+	 * Schedule a single event to run poll once (and reschedule if still pending).
+	 */
+	public static function schedule_poll( $task_id ) {
+		if ( ! $task_id ) {
+			return;
+		}
+		$interval = (int) get_option( 'etryon_poll_interval_ms', 2500 );
+		$interval = max( 1000, $interval );
+		wp_schedule_single_event( time() + ( $interval / 1000 ), self::ACTION, array( $task_id ) );
+	}
+
+	/**
+	 * Poll etryon once; if pending, reschedule; if success, download image and update row.
+	 */
+	public static function poll_once( $task_id ) {
+		if ( ! $task_id ) {
+			return;
+		}
+		global $wpdb;
+		$table = Etryon_DB::table_generations();
+		$row   = $wpdb->get_row( $wpdb->prepare( 'SELECT id, status FROM %i WHERE task_id = %s', $table, $task_id ), ARRAY_A );
+		if ( ! $row ) {
+			return;
+		}
+		if ( $row['status'] !== 'pending' ) {
+			return;
+		}
+		$api   = new Etryon_Api();
+		$res   = $api->get_task_status( $task_id );
+		$status = isset( $res['status'] ) ? $res['status'] : 'pending';
+		$max_count = (int) get_option( 'etryon_poll_max_count', 60 );
+		$count_key = 'etryon_poll_count_' . $task_id;
+		$count     = (int) get_transient( $count_key );
+		if ( $status === 'pending' ) {
+			$count++;
+			if ( $count >= $max_count ) {
+				$wpdb->update( $table, array( 'status' => 'failed', 'error_message' => __( 'Timeout', 'etryon-virtual-try-on' ), 'completed_at' => current_time( 'mysql' ) ), array( 'task_id' => $task_id ) );
+				delete_transient( $count_key );
+				return;
+			}
+			set_transient( $count_key, $count, 600 );
+			self::schedule_poll( $task_id );
+			return;
+		}
+		delete_transient( $count_key );
+		if ( $status === 'succeeded' && ! empty( $res['result_url'] ) ) {
+			$remote_url = $res['result_url'];
+			$upload_dir = wp_upload_dir();
+			$subdir     = 'etryon-virtual-try-on/' . gmdate( 'Y/m/d' );
+			$dir        = $upload_dir['basedir'] . '/' . $subdir;
+			if ( ! wp_mkdir_p( $dir ) ) {
+				$wpdb->update( $table, array( 'status' => 'succeeded', 'result_image_url' => $remote_url, 'completed_at' => current_time( 'mysql' ) ), array( 'task_id' => $task_id ) );
+				return;
+			}
+			$filename = $task_id . '_' . wp_generate_password( 6, false ) . '.jpg';
+			$path     = $dir . '/' . $filename;
+			$tmp      = download_url( $remote_url );
+			if ( is_wp_error( $tmp ) ) {
+				$wpdb->update( $table, array( 'status' => 'succeeded', 'result_image_url' => $remote_url, 'completed_at' => current_time( 'mysql' ) ), array( 'task_id' => $task_id ) );
+				return;
+			}
+			copy( $tmp, $path );
+			wp_delete_file( $tmp );
+			$url = $upload_dir['baseurl'] . '/' . $subdir . '/' . $filename;
+			$retention = get_option( 'etryon_generated_retention_days', '7' );
+			$expires_at = null;
+			if ( $retention !== '-1' && is_numeric( $retention ) && (int) $retention > 0 ) {
+				$expires_at = gmdate( 'Y-m-d H:i:s', strtotime( '+' . (int) $retention . ' days' ) );
+			}
+			$wpdb->update( $table, array( 'status' => 'succeeded', 'result_image_path' => $path, 'result_image_url' => $url, 'completed_at' => current_time( 'mysql' ), 'expires_at' => $expires_at ), array( 'task_id' => $task_id ) );
+			return;
+		}
+		$err = isset( $res['error_message'] ) ? $res['error_message'] : __( 'Generation failed', 'etryon-virtual-try-on' );
+		$wpdb->update( $table, array( 'status' => 'failed', 'error_message' => $err, 'completed_at' => current_time( 'mysql' ) ), array( 'task_id' => $task_id ) );
+	}
+}
+// phpcs:enable WordPress.DB.DirectDatabaseQuery

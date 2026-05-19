@@ -1,0 +1,384 @@
+<?php
+/**
+ * Encapsulates etryon official API calls. All requests from server-side only; API key never exposed to front-end.
+ *
+ * @package etryon-virtual-try-on
+ */
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+class Etryon_Api {
+
+	/**
+	 * Base URL for etryon API router function.
+	 *
+	 * Example: https://api.etryon.ai/functions/v1/api
+	 * Can be overridden via `etryon_api_base_url` filter or constant.
+	 *
+	 * @var string
+	 */
+	protected $base_url = 'https://api.etryon.ai/functions/v1/api';
+
+	protected function is_retryable_http_error( $response, $code, $body ) {
+		if ( is_wp_error( $response ) ) {
+			$msg = strtolower( (string) $response->get_error_message() );
+			$retry_signals = array(
+				'timed out',
+				'timeout',
+				'connection reset',
+				'connection refused',
+				'could not resolve host',
+				'no route to host',
+				'temporary failure',
+			);
+			foreach ( $retry_signals as $signal ) {
+				if ( false !== strpos( $msg, $signal ) ) {
+					return true;
+				}
+			}
+			return true;
+		}
+
+		if ( in_array( (int) $code, array( 408, 425, 429, 500, 502, 503, 504 ), true ) ) {
+			return true;
+		}
+
+		if ( is_array( $body ) ) {
+			$error_msg = isset( $body['error']['message'] ) ? strtolower( (string) $body['error']['message'] ) : '';
+			$error_code = isset( $body['error']['code'] ) ? strtolower( (string) $body['error']['code'] ) : '';
+			if ( false !== strpos( $error_msg, 'timeout' ) || false !== strpos( $error_msg, 'temporar' ) ) {
+				return true;
+			}
+			if ( in_array( $error_code, array( 'timeout', 'temporarily_unavailable', 'rate_limited' ), true ) ) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	/**
+	 * Get stored API key.
+	 *
+	 * @return string
+	 */
+	public function get_api_key() {
+		return (string) get_option( 'etryon_api_key', '' );
+	}
+
+	/**
+	 * Validate API key and optionally return account summary.
+	 *
+	 * @return array{ valid: bool, error?: string, email?: string, plan?: string, plan_id?: string, billing_cycle?: string, unit_amount_usd?: float }
+	 */
+	public function validate_key() {
+		$key = $this->get_api_key();
+		if ( empty( $key ) ) {
+			return array( 'valid' => false, 'error' => __( 'API key is not set.', 'etryon-virtual-try-on' ) );
+		}
+
+		$response = $this->request( 'GET', 'v1/account' );
+		if ( 200 !== $response['code'] || empty( $response['body']['account'] ) ) {
+			$error_msg = isset( $response['body']['error']['message'] ) ? (string) $response['body']['error']['message'] : __( 'Failed to validate API key.', 'etryon-virtual-try-on' );
+			return array(
+				'valid' => false,
+				'error' => $error_msg,
+			);
+		}
+
+		$account = $response['body']['account'];
+
+		return array(
+			'valid'           => true,
+			'email'           => isset( $account['email'] ) ? (string) $account['email'] : '',
+			'plan'            => isset( $account['plan_name'] ) ? (string) $account['plan_name'] : '',
+			'plan_id'         => isset( $account['plan_id'] ) ? (string) $account['plan_id'] : '',
+			'billing_cycle'   => isset( $account['billing_cycle'] ) ? (string) $account['billing_cycle'] : '',
+			'unit_amount_usd' => isset( $account['unit_amount_usd'] ) ? (float) $account['unit_amount_usd'] : 0.0,
+		);
+	}
+
+	/**
+	 * Validate a specific API key (without saving it).
+	 *
+	 * @param string $key API key to validate.
+	 * @return array{ valid: bool, error?: string, email?: string, plan?: string, plan_id?: string, billing_cycle?: string, unit_amount_usd?: float }
+	 */
+	public function validate_key_value( $key ) {
+		$key = (string) $key;
+		$key = trim( $key );
+		if ( $key === '' ) {
+			return array( 'valid' => false, 'error' => __( 'API key is not set.', 'etryon-virtual-try-on' ) );
+		}
+
+		$response = $this->request( 'GET', 'v1/account', array(), $key );
+		if ( 200 !== $response['code'] || empty( $response['body']['account'] ) ) {
+			$error_msg = isset( $response['body']['error']['message'] ) ? (string) $response['body']['error']['message'] : __( 'Failed to validate API key.', 'etryon-virtual-try-on' );
+			return array(
+				'valid' => false,
+				'error' => $error_msg,
+			);
+		}
+
+		$account = $response['body']['account'];
+
+		return array(
+			'valid'           => true,
+			'email'           => isset( $account['email'] ) ? (string) $account['email'] : '',
+			'plan'            => isset( $account['plan_name'] ) ? (string) $account['plan_name'] : '',
+			'plan_id'         => isset( $account['plan_id'] ) ? (string) $account['plan_id'] : '',
+			'billing_cycle'   => isset( $account['billing_cycle'] ) ? (string) $account['billing_cycle'] : '',
+			'unit_amount_usd' => isset( $account['unit_amount_usd'] ) ? (float) $account['unit_amount_usd'] : 0.0,
+		);
+	}
+
+	/**
+	 * Get account/try-ons info for dashboard.
+	 *
+	 * @return array{ subscription_remaining?: int, extra_remaining?: int, plan?: string, period_end?: string, billing_cycle?: string, unit_amount_usd?: float, error?: string }
+	 */
+	public function get_credits() {
+		$key = $this->get_api_key();
+		if ( empty( $key ) ) {
+			return array( 'error' => __( 'API key is not set.', 'etryon-virtual-try-on' ) );
+		}
+
+		$response = $this->request( 'GET', 'v1/credits' );
+		if ( 200 !== $response['code'] || empty( $response['body'] ) ) {
+			$error_msg = isset( $response['body']['error']['message'] ) ? (string) $response['body']['error']['message'] : __( 'Failed to load try-ons.', 'etryon-virtual-try-on' );
+			return array( 'error' => $error_msg );
+		}
+
+		$body = $response['body'];
+
+		$plan_name = '';
+		$billing_cycle = '';
+		$unit_amount_usd = 0.0;
+		$account   = $this->validate_key();
+		if ( ! empty( $account['valid'] ) && ! empty( $account['plan'] ) ) {
+			$plan_name = (string) $account['plan'];
+		}
+		if ( ! empty( $account['valid'] ) ) {
+			$billing_cycle = isset( $account['billing_cycle'] ) ? (string) $account['billing_cycle'] : '';
+			$unit_amount_usd = isset( $account['unit_amount_usd'] ) ? (float) $account['unit_amount_usd'] : 0.0;
+		}
+
+		return array(
+			'subscription_remaining' => isset( $body['subscription_remaining'] ) ? (int) $body['subscription_remaining'] : 0,
+			'extra_remaining'        => isset( $body['extra_remaining'] ) ? (int) $body['extra_remaining'] : 0,
+			'period_end'             => isset( $body['subscription_period_end'] ) ? (string) $body['subscription_period_end'] : '',
+			'plan'                   => $plan_name,
+			'billing_cycle'          => $billing_cycle,
+			'unit_amount_usd'        => $unit_amount_usd,
+		);
+	}
+
+	/**
+	 * Create try-on task.
+	 *
+	 * @param array $params Keys: user_photo_url, garment_url or garment_image_url, aspect_ratio, background, beauty_enabled, client_request_id (optional).
+	 * @return array{ task_id?: string, error?: string }
+	 */
+	public function create_task( $params ) {
+		$key = $this->get_api_key();
+		if ( empty( $key ) ) {
+			return array( 'error' => __( 'API key is not set.', 'etryon-virtual-try-on' ) );
+		}
+
+		$user_photo_url = isset( $params['user_photo_url'] ) ? (string) $params['user_photo_url'] : '';
+		$garment_url    = isset( $params['garment_url'] ) ? (string) $params['garment_url'] : '';
+		if ( empty( $garment_url ) && ! empty( $params['garment_image_url'] ) ) {
+			$garment_url = (string) $params['garment_image_url'];
+		}
+
+		if ( empty( $user_photo_url ) || empty( $garment_url ) ) {
+			return array( 'error' => __( 'Missing user photo or garment image URL.', 'etryon-virtual-try-on' ) );
+		}
+
+		$body = array(
+			'user_photo_url'    => $user_photo_url,
+			'garment_url'       => $garment_url,
+			'aspect_ratio'      => isset( $params['aspect_ratio'] ) ? (string) $params['aspect_ratio'] : 'auto',
+			'background'        => $this->normalize_background_key( isset( $params['background'] ) ? (string) $params['background'] : 'none' ),
+			'beauty_enabled'    => ! empty( $params['beauty_enabled'] ),
+			'source'            => 'wordpress_plugin',
+			'client_request_id' => isset( $params['client_request_id'] ) && $params['client_request_id'] ? (string) $params['client_request_id'] : wp_generate_uuid4(),
+		);
+
+		$response = $this->request( 'POST', 'v1/tasks', $body );
+		if ( ! in_array( $response['code'], array( 200, 201 ), true ) || empty( $response['body']['task_id'] ) ) {
+			$error_code = isset( $response['body']['error']['code'] ) ? (string) $response['body']['error']['code'] : '';
+			$error_msg  = isset( $response['body']['error']['message'] ) ? (string) $response['body']['error']['message'] : __( 'Failed to create try-on task.', 'etryon-virtual-try-on' );
+
+			if ( $error_code === 'insufficient_credits' ) {
+				$error_msg = __( 'Try-on is temporarily unavailable. Please try again later.', 'etryon-virtual-try-on' );
+			}
+
+			return array( 'error' => $error_msg );
+		}
+
+		return array(
+			'task_id'           => (string) $response['body']['task_id'],
+			'client_request_id' => isset( $response['body']['client_request_id'] ) ? (string) $response['body']['client_request_id'] : $body['client_request_id'],
+		);
+	}
+
+	/**
+	 * Normalize background key from legacy plugin options to etryon API keys.
+	 *
+	 * @param string $key Background key from wp_options.
+	 * @return string Normalized background key for etryon API.
+	 */
+	protected function normalize_background_key( $key ) {
+		$key = (string) $key;
+		$key = trim( strtolower( $key ) );
+		$map = array(
+			'keep'   => 'none',
+			'none'   => 'none',
+			'garment' => 'product',
+			'product' => 'product',
+			'hotel'  => 'penthouse_executive_lounge',
+			'beach'  => 'sunny_tropical_beach',
+		);
+		if ( isset( $map[ $key ] ) ) {
+			return $map[ $key ];
+		}
+		return $key !== '' ? $key : 'none';
+	}
+
+	/**
+	 * Get task status and result.
+	 *
+	 * @param string $task_id Task ID from create_task.
+	 * @return array{ status: string, result_url?: string, error_message?: string }
+	 */
+	public function get_task_status( $task_id ) {
+		$key = $this->get_api_key();
+		if ( empty( $key ) || empty( $task_id ) ) {
+			return array( 'status' => 'failed', 'error_message' => __( 'Invalid request.', 'etryon-virtual-try-on' ) );
+		}
+
+		$response = $this->request( 'GET', 'v1/tasks/' . rawurlencode( $task_id ) );
+		if ( 200 !== $response['code'] || empty( $response['body']['status'] ) ) {
+			$error_msg = isset( $response['body']['error']['message'] ) ? (string) $response['body']['error']['message'] : __( 'Failed to query task status.', 'etryon-virtual-try-on' );
+			return array(
+				'status'        => 'failed',
+				'error_message' => $error_msg,
+			);
+		}
+
+		$body = $response['body'];
+		$status = (string) $body['status'];
+		$result_url = '';
+		if ( isset( $body['result']['preview_url'] ) ) {
+			$result_url = (string) $body['result']['preview_url'];
+		}
+
+		return array(
+			'status'        => $status,
+			'result_url'    => $result_url,
+			'error_message' => isset( $body['error']['message'] ) ? (string) $body['error']['message'] : '',
+		);
+	}
+
+	/**
+	 * Fetch available backgrounds metadata from etryon for settings UI.
+	 *
+	 * @return array{ items: array<int,array{ key:string, name_zh:string, name_en:string, preview_image_url:?string }>, error?: string }
+	 */
+	public function get_backgrounds() {
+		$response = $this->request( 'GET', 'v1/backgrounds' );
+		if ( 200 !== $response['code'] || empty( $response['body']['items'] ) || ! is_array( $response['body']['items'] ) ) {
+			$error_msg = isset( $response['body']['error']['message'] ) ? (string) $response['body']['error']['message'] : __( 'Failed to load backgrounds.', 'etryon-virtual-try-on' );
+			return array(
+				'items' => array(),
+				'error' => $error_msg,
+			);
+		}
+		return array(
+			'items' => $response['body']['items'],
+		);
+	}
+
+	/**
+	 * Get current site domain for etryon API (e.g. whitelist check). No trailing slash, host only.
+	 *
+	 * @return string
+	 */
+	public function get_site_domain() {
+		$url = site_url();
+		$host = wp_parse_url( $url, PHP_URL_HOST );
+		return $host ? $host : '';
+	}
+
+	/**
+	 * Make HTTP request with API key in header. Sends X-Site-Domain so etryon can validate against site whitelist.
+	 *
+	 * @param string $method GET or POST.
+	 * @param string $path   Path relative to base_url (no leading slash).
+	 * @param array  $body   Optional JSON body for POST.
+	 * @return array{ code: int, body: array|null }
+	 */
+	protected function request( $method, $path, $body = array(), $key_override = '' ) {
+		$base = apply_filters( 'etryon_api_base_url', $this->base_url );
+		$url  = rtrim( $base, '/' ) . '/' . ltrim( $path, '/' );
+		$key  = $key_override !== '' ? (string) $key_override : $this->get_api_key();
+		$timeout_seconds = (int) apply_filters( 'etryon_api_timeout_seconds', 60 );
+		if ( $timeout_seconds < 10 ) {
+			$timeout_seconds = 10;
+		}
+		$max_retries = (int) apply_filters( 'etryon_api_max_retries', 2 );
+		if ( $max_retries < 0 ) {
+			$max_retries = 0;
+		}
+		if ( $max_retries > 4 ) {
+			$max_retries = 4;
+		}
+		$headers = array(
+			'Authorization'   => 'Bearer ' . $key,
+			'Content-Type'   => 'application/json',
+			'X-Site-Domain'  => $this->get_site_domain(),
+			'X-Source'       => 'wordpress_plugin',
+		);
+		$args = array(
+			'method'  => $method,
+			'headers' => $headers,
+			'timeout' => $timeout_seconds,
+		);
+		if ( ! empty( $body ) && $method === 'POST' ) {
+			$args['body'] = wp_json_encode( $body );
+		}
+
+		$response = null;
+		$code = 0;
+		$decoded = null;
+		for ( $attempt = 0; $attempt <= $max_retries; $attempt++ ) {
+			$response = wp_remote_request( $url, $args );
+			if ( is_wp_error( $response ) ) {
+				$code = 0;
+				$decoded = array(
+					'error' => array(
+						'code'    => 'http_request_failed',
+						'message' => $response->get_error_message(),
+					),
+				);
+			} else {
+				$code = (int) wp_remote_retrieve_response_code( $response );
+				$body_raw = wp_remote_retrieve_body( $response );
+				$body_data = json_decode( $body_raw, true );
+				$decoded = is_array( $body_data ) ? $body_data : null;
+			}
+
+			if ( $attempt >= $max_retries || ! $this->is_retryable_http_error( $response, $code, $decoded ) ) {
+				break;
+			}
+
+			$backoff_ms = 300 * ( 1 << $attempt );
+			usleep( $backoff_ms * 1000 );
+		}
+
+		return array( 'code' => $code, 'body' => $decoded );
+	}
+}
