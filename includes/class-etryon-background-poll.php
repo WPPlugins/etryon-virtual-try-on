@@ -57,7 +57,7 @@ class Etryon_Background_Poll {
 		$api   = new Etryon_Api();
 		$res   = $api->get_task_status( $task_id );
 		$status = isset( $res['status'] ) ? $res['status'] : 'pending';
-		$max_count = (int) get_option( 'etryon_poll_max_count', 60 );
+		$max_count = (int) get_option( 'etryon_poll_max_count', 180 );
 		$count_key = 'etryon_poll_count_' . $task_id;
 		$count     = (int) get_transient( $count_key );
 		if ( $status === 'pending' ) {

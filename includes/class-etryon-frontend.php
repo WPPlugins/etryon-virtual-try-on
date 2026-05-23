@@ -124,7 +124,7 @@ class Etryon_Frontend {
 				'shareNoImage' => __( 'No image available to share.', 'etryon-virtual-try-on' ),
 				'shareFallback' => __( 'Please copy the link from your browser address bar to share this page.', 'etryon-virtual-try-on' ),
 				'storeName' => get_bloginfo( 'name' ),
-				'timeout' => __( 'Generation timed out after 60 seconds. Please try again.', 'etryon-virtual-try-on' ),
+				'timeout' => __( 'Generation timed out. Please try again or check History later.', 'etryon-virtual-try-on' ),
 				'error' => __( 'Something went wrong.', 'etryon-virtual-try-on' ),
 				'selectVariant' => __( 'Please select a variant on the product page, then add to cart.', 'etryon-virtual-try-on' ),
 				'addingToCart' => __( 'Adding…', 'etryon-virtual-try-on' ),
@@ -149,7 +149,7 @@ class Etryon_Frontend {
 			),
 			'cartUrl'    => wc_get_cart_url(),
 			'pollInterval' => (int) get_option( 'etryon_poll_interval_ms', 2500 ),
-			'pollMaxCount' => (int) get_option( 'etryon_poll_max_count', 60 ),
+			'pollMaxCount' => (int) get_option( 'etryon_poll_max_count', 180 ),
 		) );
 		wp_add_inline_script( 'etryon-tryon-modal', $this->get_tryon_theme_sync_inline_js(), 'before' );
 	}

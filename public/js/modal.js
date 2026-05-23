@@ -1618,7 +1618,7 @@
 
 	function startPolling(taskId) {
 		var count = 0;
-		var maxCount = (window.etryonTryon && window.etryonTryon.pollMaxCount) || 60;
+		var maxCount = (window.etryonTryon && window.etryonTryon.pollMaxCount) || 180;
 		var interval = (window.etryonTryon && window.etryonTryon.pollInterval) || 2500;
 		function poll() {
 			if (pollAborted) return;

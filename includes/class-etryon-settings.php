@@ -363,7 +363,7 @@ class Etryon_Settings {
 		register_setting( 'etryon_storage', 'etryon_upload_retention_days', array( 'default' => '7', 'sanitize_callback' => 'sanitize_text_field' ) );
 		register_setting( 'etryon_storage', 'etryon_generated_retention_days', array( 'default' => '7', 'sanitize_callback' => 'sanitize_text_field' ) );
 		register_setting( 'etryon_options', 'etryon_poll_interval_ms', array( 'default' => 2500, 'sanitize_callback' => 'absint' ) );
-		register_setting( 'etryon_options', 'etryon_poll_max_count', array( 'default' => 60, 'sanitize_callback' => 'absint' ) );
+		register_setting( 'etryon_options', 'etryon_poll_max_count', array( 'default' => 180, 'sanitize_callback' => 'absint' ) );
 	}
 
 	public function sanitize_daily_limit( $value ) {

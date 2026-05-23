@@ -6,7 +6,7 @@ Requires at least: 6.2
 Tested up to: 7.0
 Requires PHP: 7.4
 Requires Plugins: woocommerce
-Stable tag: 1.0.7
+Stable tag: 1.0.8
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -121,6 +121,11 @@ By default, uninstalling the plugin **does not** delete its options or custom da
 9. Images & Storage: upload limits, retention, and uninstall guidance.
 
 == Changelog ==
+
+= 1.0.8 =
+* Declared compatibility with WordPress 7.0.
+* Extended try-on generation polling for slower AI jobs (up to about 7.5 minutes).
+* Admin and storage settings refinements.
 
 = 1.0.7 =
 * Clearer uninstall guidance on the Images & Storage settings page.
