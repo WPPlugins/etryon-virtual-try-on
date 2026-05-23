@@ -1452,6 +1452,50 @@
   margin: 0;
 }
 
+.etryon-admin-info-card {
+  margin-top: 20px;
+}
+
+.etryon-admin-info-lead {
+  margin: 0 0 14px;
+  font-size: 14px;
+  line-height: 1.65;
+  color: var(--etryon-admin-text);
+}
+
+.etryon-admin-info-lead--label {
+  margin-bottom: 6px;
+}
+
+.etryon-admin-info-lead--label + .etryon-admin-info-lead {
+  margin-top: 0;
+}
+
+.etryon-admin-info-note {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--etryon-admin-text-muted);
+}
+
+.etryon-admin-info-card .etryon-admin-code-line {
+  margin: 0 0 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--etryon-admin-border);
+  border-radius: var(--etryon-admin-radius-md);
+  background: #f6f8fb;
+}
+
+.etryon-admin-info-card .etryon-admin-code-line code {
+  display: block;
+  padding: 0;
+  background: transparent;
+  font-size: 13px;
+  line-height: 1.5;
+  word-break: break-word;
+  font-family: Consolas, Monaco, monospace;
+}
+
 .etryon-admin-code-line {
   margin: 0.25rem 0 0;
 }
@@ -1463,8 +1507,4 @@
   border-radius: 4px;
   font-size: 13px;
   font-family: Consolas, Monaco, monospace;
-}
-
-.etryon-admin-uninstall-card .etryon-admin-card__body > .etryon-admin-field__hint:first-child {
-  margin-top: 0;
 }

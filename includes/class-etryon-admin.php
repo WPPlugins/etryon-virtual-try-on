@@ -122,7 +122,17 @@ class Etryon_Admin {
 		if ( ! $this->is_etryon_admin_page() ) {
 			return $text;
 		}
-		return esc_html__( 'If Etryon Try-On helps your store, we’d really appreciate a quick ★★★★★ review on WordPress.org.', 'etryon-virtual-try-on' );
+		$review_url = 'https://wordpress.org/support/plugin/etryon-virtual-try-on/reviews/?filter=5#new-post';
+		$review_link = sprintf(
+			'<a href="%1$s" target="_blank" rel="noopener noreferrer">%2$s</a>',
+			esc_url( $review_url ),
+			esc_html__( 'leave a quick ★★★★★ review on WordPress.org', 'etryon-virtual-try-on' )
+		);
+		return sprintf(
+			/* translators: %s: linked call-to-action to the plugin review page on WordPress.org */
+			__( 'If Etryon Try-On helps your store, we’d really appreciate it if you %s.', 'etryon-virtual-try-on' ),
+			$review_link
+		);
 	}
 
 	public function filter_update_footer_text( $text ) {

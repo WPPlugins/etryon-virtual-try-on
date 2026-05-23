@@ -3,10 +3,10 @@
 Contributors: kevin52718
 Tags: woocommerce, e-commerce, fashion, products, ai
 Requires at least: 6.2
-Tested up to: 6.9
+Tested up to: 7.0
 Requires PHP: 7.4
 Requires Plugins: woocommerce
-Stable tag: 1.0.6
+Stable tag: 1.0.7
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -108,7 +108,23 @@ The plugin does not expose your API key in the storefront UI; it is used server-
 
 By default, uninstalling the plugin **does not** delete its options or custom database tables. This avoids accidental loss of try-on history and stored media references if the plugin is removed by mistake or temporarily for troubleshooting. To remove all plugin-specific options and custom tables when you uninstall, define `ETRYON_TRYON_PURGE_DATA_ON_UNINSTALL` as `true` in `wp-config.php` **before** you delete the plugin. See **Etryon Try-On → Images & Storage** in wp-admin for the same guidance.
 
+== Screenshots ==
+
+1. Virtual try-on button on a WooCommerce single product page.
+2. Step 1 of the try-on modal: upload, take a photo, or use a recent photo.
+3. Step 2: review the uploaded photo and start generation.
+4. Try-on result with add to cart, try again, and download options.
+5. Admin dashboard: connection status, usage, and recent generation jobs.
+6. Generation settings: product availability and daily try-on limits.
+7. Output controls: aspect ratio and selectable AI background scenes.
+8. Text & Styles: customize storefront button and modal labels with live preview.
+9. Images & Storage: upload limits, retention, and uninstall guidance.
+
 == Changelog ==
+
+= 1.0.7 =
+* Clearer uninstall guidance on the Images & Storage settings page.
+* Quick link from plugin admin screens to leave a review on WordPress.org.
 
 = 1.0.6 =
 * Improved reliability when saving generation settings (background options).

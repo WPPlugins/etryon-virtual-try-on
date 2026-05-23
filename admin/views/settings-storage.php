@@ -147,29 +147,32 @@ if ( ! defined( 'ABSPATH' ) ) {
 				</section>
 			</div>
 
-			<section class="etryon-admin-card etryon-admin-uninstall-card" aria-labelledby="etryon-uninstall-data-heading">
-				<div class="etryon-admin-card__head">
-					<h2 id="etryon-uninstall-data-heading" class="etryon-admin-card__title"><?php esc_html_e( 'Plugin data and uninstall', 'etryon-virtual-try-on' ); ?></h2>
-					<p class="etryon-admin-card__desc"><?php esc_html_e( 'How try-on records and settings behave when the plugin is removed.', 'etryon-virtual-try-on' ); ?></p>
-				</div>
-				<div class="etryon-admin-card__body">
-					<p class="etryon-admin-field__hint">
-						<?php esc_html_e( 'By default, uninstalling this plugin does not delete its options or custom database tables. That reduces the risk of losing try-on history and media references after an accidental removal or while debugging.', 'etryon-virtual-try-on' ); ?>
-					</p>
-					<p class="etryon-admin-field__hint">
-						<?php esc_html_e( 'To remove all plugin-specific data when you uninstall, add the following to wp-config.php (before the uninstall step) and set it to true:', 'etryon-virtual-try-on' ); ?>
-					</p>
-					<p class="etryon-admin-code-line"><code>define( 'ETRYON_TRYON_PURGE_DATA_ON_UNINSTALL', true );</code></p>
-					<p class="etryon-admin-field__hint">
-						<?php esc_html_e( 'Then deactivate and delete the plugin from Plugins. This wipes plugin options and custom tables; uploaded media files in the Media Library are not bulk-deleted by this plugin.', 'etryon-virtual-try-on' ); ?>
-					</p>
-				</div>
-			</section>
-
 			<div class="etryon-admin-submit">
 				<?php submit_button( __( 'Save settings', 'etryon-virtual-try-on' ), 'primary', 'submit', false ); ?>
 			</div>
 		</form>
+
+		<section class="etryon-admin-card etryon-admin-card--soft etryon-admin-info-card" aria-labelledby="etryon-uninstall-data-heading">
+			<div class="etryon-admin-card__head">
+				<h2 id="etryon-uninstall-data-heading" class="etryon-admin-card__title"><?php esc_html_e( 'Before you uninstall', 'etryon-virtual-try-on' ); ?></h2>
+				<p class="etryon-admin-card__desc"><?php esc_html_e( 'What happens to try-on settings and history when you remove this plugin.', 'etryon-virtual-try-on' ); ?></p>
+			</div>
+			<div class="etryon-admin-card__body">
+				<p class="etryon-admin-info-lead">
+					<?php esc_html_e( 'By default, deleting this plugin from Plugins does not remove your settings or try-on history. That helps if you reinstall later or removed it by mistake.', 'etryon-virtual-try-on' ); ?>
+				</p>
+				<p class="etryon-admin-info-lead etryon-admin-info-lead--label">
+					<strong><?php esc_html_e( 'Remove all plugin data on uninstall (optional)', 'etryon-virtual-try-on' ); ?></strong>
+				</p>
+				<p class="etryon-admin-info-lead">
+					<?php esc_html_e( 'Add the line below to your site\'s wp-config.php file, then delete the plugin from Plugins.', 'etryon-virtual-try-on' ); ?>
+				</p>
+				<p class="etryon-admin-code-line"><code>define( 'ETRYON_TRYON_PURGE_DATA_ON_UNINSTALL', true );</code></p>
+				<p class="etryon-admin-info-note">
+					<?php esc_html_e( 'This removes plugin settings and try-on records. Files already in the Media Library are not bulk-deleted.', 'etryon-virtual-try-on' ); ?>
+				</p>
+			</div>
+		</section>
 	</div>
 </div>
 <?php // phpcs:enable WordPress.NamingConventions.PrefixAllGlobals ?>
