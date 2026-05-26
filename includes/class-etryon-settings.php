@@ -360,7 +360,7 @@ class Etryon_Settings {
 		register_setting( 'etryon_storage', 'etryon_upload_allowed_types', array( 'default' => 'jpg,jpeg,png,webp', 'sanitize_callback' => 'sanitize_text_field' ) );
 		register_setting( 'etryon_storage', 'etryon_upload_max_bytes', array( 'default' => 5242880, 'sanitize_callback' => 'absint' ) );
 		register_setting( 'etryon_storage', 'etryon_recent_uploads_enabled', array( 'default' => '1', 'sanitize_callback' => array( $this, 'sanitize_toggle' ) ) );
-		register_setting( 'etryon_storage', 'etryon_upload_retention_days', array( 'default' => '7', 'sanitize_callback' => 'sanitize_text_field' ) );
+		register_setting( 'etryon_storage', 'etryon_upload_retention_days', array( 'default' => '14', 'sanitize_callback' => 'sanitize_text_field' ) );
 		register_setting( 'etryon_storage', 'etryon_generated_retention_days', array( 'default' => '7', 'sanitize_callback' => 'sanitize_text_field' ) );
 		register_setting( 'etryon_options', 'etryon_poll_interval_ms', array( 'default' => 2500, 'sanitize_callback' => 'absint' ) );
 		register_setting( 'etryon_options', 'etryon_poll_max_count', array( 'default' => 180, 'sanitize_callback' => 'absint' ) );
@@ -652,7 +652,7 @@ class Etryon_Settings {
 		$allowed_types   = get_option( 'etryon_upload_allowed_types', 'jpg,jpeg,png,webp' );
 		$max_bytes       = (int) get_option( 'etryon_upload_max_bytes', 5242880 );
 		$recent_enabled  = (int) get_option( 'etryon_recent_uploads_enabled', 1 );
-		$upload_days     = get_option( 'etryon_upload_retention_days', '7' );
+		$upload_days     = get_option( 'etryon_upload_retention_days', '14' );
 		$generated_days  = get_option( 'etryon_generated_retention_days', '7' );
 		$php_upload_max  = wp_max_upload_size();
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only admin query args for success notice.

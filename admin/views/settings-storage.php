@@ -112,7 +112,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 										<?php endforeach; ?>
 									</div>
 								</div>
-								<p class="etryon-admin-field__hint"><?php esc_html_e( 'User-uploaded photos older than the selected period are removed automatically.', 'etryon-virtual-try-on' ); ?></p>
+								<p class="etryon-admin-field__hint"><?php esc_html_e( 'Shopper uploads are stored on Etryon cloud (14-day retention by default). This control applies to legacy local upload records only.', 'etryon-virtual-try-on' ); ?></p>
 							</div>
 
 							<div class="etryon-admin-field">

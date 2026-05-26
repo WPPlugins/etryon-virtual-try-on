@@ -376,19 +376,24 @@ class Etryon_Ajax {
 			wp_send_json_success( array( 'items' => array(), 'session_id' => $this->get_session_id() ) );
 		}
 		$session_id = $this->get_session_id();
-		global $wpdb;
-		$t = Etryon_DB::table_uploaded_photos();
-		$now = current_time( 'mysql' );
-		$rows = $wpdb->get_results(
-			$wpdb->prepare(
-				'SELECT file_url, created_at FROM %i WHERE session_id = %s AND expires_at >= %s ORDER BY created_at DESC LIMIT 4',
-				$t,
-				$session_id,
-				$now
-			),
-			ARRAY_A
-		);
-		wp_send_json_success( array( 'items' => $rows, 'session_id' => $session_id ) );
+		$api        = new Etryon_Api();
+		$result     = $api->get_recent_uploads( $session_id );
+		if ( ! empty( $result['error'] ) ) {
+			wp_send_json_success( array( 'items' => array(), 'session_id' => $session_id ) );
+		}
+		$items = array();
+		if ( ! empty( $result['items'] ) && is_array( $result['items'] ) ) {
+			foreach ( $result['items'] as $row ) {
+				if ( ! is_array( $row ) ) {
+					continue;
+				}
+				$url = isset( $row['file_url'] ) ? (string) $row['file_url'] : ( isset( $row['url'] ) ? (string) $row['url'] : '' );
+				if ( $url ) {
+					$items[] = array( 'file_url' => $url );
+				}
+			}
+		}
+		wp_send_json_success( array( 'items' => $items, 'session_id' => $session_id ) );
 	}
 
 	/**
@@ -422,7 +427,74 @@ class Etryon_Ajax {
 	}
 
 	/**
-	 * Handle photo upload: validate type/size, store in uploads dir, optionally record in etryon_uploaded_photos.
+	 * Resize large uploads and convert to JPEG before sending to Etryon storage.
+	 *
+	 * @param array $file $_FILES item.
+	 * @return array{ file: array, cleanup?: string }
+	 */
+	private function normalize_upload_file( $file ) {
+		$out = array(
+			'file' => $file,
+		);
+		if ( empty( $file['tmp_name'] ) || ! is_readable( $file['tmp_name'] ) ) {
+			return $out;
+		}
+		if ( ! function_exists( 'wp_get_image_editor' ) ) {
+			require_once ABSPATH . 'wp-admin/includes/image.php';
+		}
+		$editor = wp_get_image_editor( $file['tmp_name'] );
+		if ( is_wp_error( $editor ) ) {
+			return $out;
+		}
+		$size = $editor->get_size();
+		if ( is_wp_error( $size ) || empty( $size['width'] ) || empty( $size['height'] ) ) {
+			return $out;
+		}
+		$max_long = (int) apply_filters( 'etryon_upload_max_long_edge', 1024 );
+		if ( $max_long < 256 ) {
+			$max_long = 256;
+		}
+		$needs_resize = max( (int) $size['width'], (int) $size['height'] ) > $max_long;
+		$mime         = isset( $file['type'] ) ? strtolower( (string) $file['type'] ) : '';
+		$needs_jpeg   = 'image/jpeg' !== $mime && 'image/jpg' !== $mime;
+		if ( ! $needs_resize && ! $needs_jpeg ) {
+			return $out;
+		}
+		if ( $needs_resize ) {
+			$editor->resize( $max_long, $max_long, false );
+		}
+		$editor->set_quality( 86 );
+		$dest = wp_tempnam( 'etryon-upload' );
+		if ( ! $dest ) {
+			return $out;
+		}
+		$dest_jpg = preg_replace( '/\.tmp$/', '.jpg', $dest );
+		if ( $dest_jpg === $dest ) {
+			$dest_jpg = $dest . '.jpg';
+		}
+		$saved = $editor->save( $dest_jpg, 'image/jpeg' );
+		if ( is_wp_error( $saved ) || empty( $saved['path'] ) ) {
+			if ( file_exists( $dest_jpg ) ) {
+				wp_delete_file( $dest_jpg );
+			}
+			if ( file_exists( $dest ) ) {
+				wp_delete_file( $dest );
+			}
+			return $out;
+		}
+		$file['tmp_name'] = $saved['path'];
+		$file['name']     = 'photo.jpg';
+		$file['type']     = 'image/jpeg';
+		if ( file_exists( $saved['path'] ) ) {
+			$file['size'] = filesize( $saved['path'] );
+		}
+		$out['file']    = $file;
+		$out['cleanup'] = $saved['path'];
+		return $out;
+	}
+
+	/**
+	 * Handle photo upload: validate, normalize, store on Etryon (Supabase), return signed URL.
 	 */
 	public function upload_photo() {
 		$this->verify_nonce();
@@ -432,7 +504,7 @@ class Etryon_Ajax {
 		$allowed = get_option( 'etryon_upload_allowed_types', 'jpg,jpeg,png,webp' );
 		$allowed = array_map( 'trim', explode( ',', strtolower( $allowed ) ) );
 		$max_bytes = (int) get_option( 'etryon_upload_max_bytes', 5242880 );
-		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Validated by size, extension, and wp_handle_upload().
+		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Validated by size, extension, and image editor.
 		$file = $_FILES['photo'];
 		if ( $file['size'] > $max_bytes ) {
 			wp_send_json_error( array( 'message' => __( 'File too large.', 'etryon-virtual-try-on' ) ) );
@@ -441,23 +513,38 @@ class Etryon_Ajax {
 		if ( ! in_array( $ext, $allowed, true ) ) {
 			wp_send_json_error( array( 'message' => __( 'File type not allowed.', 'etryon-virtual-try-on' ) ) );
 		}
-		require_once ABSPATH . 'wp-admin/includes/file.php';
-		$move = wp_handle_upload( $file, array( 'test_form' => false ) );
-		if ( isset( $move['error'] ) ) {
-			wp_send_json_error( array( 'message' => $move['error'] ) );
-		}
-		$url  = $move['url'];
-		$path = $move['file'];
-		$retention = get_option( 'etryon_upload_retention_days', '7' );
-		if ( (int) $retention !== 0 && get_option( 'etryon_recent_uploads_enabled', '1' ) ) {
-			$session_id = $this->get_session_id();
-			$expires_at = ( $retention === '-1' ) ? gmdate( 'Y-m-d H:i:s', strtotime( '+10 years' ) ) : gmdate( 'Y-m-d H:i:s', strtotime( '+' . (int) $retention . ' days' ) );
-			global $wpdb;
-			$t = Etryon_DB::table_uploaded_photos();
-			$wpdb->insert( $t, array( 'session_id' => $session_id, 'file_path' => $path, 'file_url' => $url, 'created_at' => current_time( 'mysql' ), 'expires_at' => $expires_at ) );
-		}
+
+		$normalized = $this->normalize_upload_file( $file );
+		$file       = $normalized['file'];
+		$cleanup    = isset( $normalized['cleanup'] ) ? (string) $normalized['cleanup'] : '';
+
 		$session_id = $this->get_session_id();
-		wp_send_json_success( array( 'url' => $url, 'session_id' => $session_id ) );
+		$api        = new Etryon_Api();
+		$result     = $api->upload_photo_file(
+			$file['tmp_name'],
+			isset( $file['name'] ) ? (string) $file['name'] : 'photo.jpg',
+			isset( $file['type'] ) ? (string) $file['type'] : 'image/jpeg',
+			$session_id
+		);
+
+		if ( $cleanup && file_exists( $cleanup ) ) {
+			wp_delete_file( $cleanup );
+		}
+
+		if ( ! empty( $result['error'] ) ) {
+			wp_send_json_error( array( 'message' => (string) $result['error'] ) );
+		}
+
+		if ( ! empty( $result['session_id'] ) ) {
+			$session_id = (string) $result['session_id'];
+		}
+
+		wp_send_json_success(
+			array(
+				'url'        => (string) $result['url'],
+				'session_id' => $session_id,
+			)
+		);
 	}
 
 	// phpcs:enable WordPress.Security.NonceVerification, WordPress.DB.DirectDatabaseQuery

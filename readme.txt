@@ -6,11 +6,11 @@ Requires at least: 6.2
 Tested up to: 7.0
 Requires PHP: 7.4
 Requires Plugins: woocommerce
-Stable tag: 1.0.8
+Stable tag: 1.0.9
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-AI virtual try-on for WooCommerce—let shoppers preview outfits on themselves before they buy. Requires WooCommerce and a free Etryon account with API key.
+AI virtual try-on for WooCommerce—shoppers preview outfits before buying. Requires WooCommerce and a free Etryon account with API key.
 
 == Description ==
 
@@ -88,7 +88,7 @@ This plugin uses a third-party service (Etryon) to generate try-on images.
 
 When a shopper uses Virtual Try-On, the plugin sends the following data to Etryon’s API:
 
-- a URL to the shopper photo (the file is stored on your site first; the API receives the URL so Etryon can fetch the image)
+- a URL to the shopper photo (uploaded to Etryon storage via the plugin; the API receives a signed URL so Etryon can fetch the image for generation)
 - a URL to the garment or product image used for the try-on (the selected variation’s image when applicable)
 - generation settings from the plugin (for example aspect ratio, background option, and beauty when enabled)
 - your site domain (HTTP header `X-Site-Domain` for domain validation)
@@ -99,7 +99,8 @@ The plugin does not expose your API key in the storefront UI; it is used server-
 
 = Data storage and retention =
 
-- Shopper uploads and generated images are stored on your WordPress site according to **Etryon Try-On → Images & Storage** (retention can be configured).
+- Shopper uploads are stored on Etryon infrastructure (Supabase) for up to 14 days by default, then removed automatically. Large uploads are resized client-side and server-side (max long edge 1024px) before storage to improve reliability.
+- Generated try-on images may be stored on your WordPress site according to **Etryon Try-On → Images & Storage** (retention can be configured).
 - Etryon processes uploaded content to provide the try-on result. Etryon’s retention and processing details are described in their policies:
   - Privacy Policy: https://etryon.ai/privacy
   - Terms of Service: https://etryon.ai/terms
@@ -121,6 +122,13 @@ By default, uninstalling the plugin **does not** delete its options or custom da
 9. Images & Storage: upload limits, retention, and uninstall guidance.
 
 == Changelog ==
+
+= 1.0.9 =
+* Shopper uploads are stored on Etryon cloud storage instead of the WordPress media library.
+* Upload and camera photos are resized before upload (max long edge 1024px) for faster, more reliable try-on generation.
+* Recent uploads are loaded from Etryon storage (default 14-day retention).
+* Updated privacy documentation for cloud upload storage.
+* Fixed plugin directory short description length for WordPress.org.
 
 = 1.0.8 =
 * Declared compatibility with WordPress 7.0.

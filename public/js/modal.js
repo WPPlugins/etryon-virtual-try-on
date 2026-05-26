@@ -1362,14 +1362,65 @@
 		});
 	}
 
-	fileInput.on('change', function () {
-		var f = this.files && this.files[0];
-		if (!f) return;
-		var maxBytes = (window.etryonTryon && window.etryonTryon.maxBytes) || 5242880;
-		if (f.size > maxBytes) {
-			showNotice(window.etryonTryon && window.etryonTryon.strings ? window.etryonTryon.strings.error : 'File too large.');
-			return;
+	async function normalizeUploadImage(file) {
+		if (!file || !(file instanceof File) && !(file instanceof Blob)) return file;
+		var maxDim = 1024;
+		if (file.type && !/^image\//.test(file.type)) return file;
+		var quality = 0.86;
+
+		function toBitmap(f) {
+			if (typeof createImageBitmap === 'function') {
+				return createImageBitmap(f);
+			}
+			return new Promise(function (resolve, reject) {
+				var img = new Image();
+				var url = URL.createObjectURL(f);
+				img.onload = function () {
+					URL.revokeObjectURL(url);
+					resolve(img);
+				};
+				img.onerror = function () {
+					URL.revokeObjectURL(url);
+					reject(new Error('image_load_failed'));
+				};
+				img.src = url;
+			});
 		}
+
+		var bmp;
+		try {
+			bmp = await toBitmap(file);
+		} catch (e) {
+			return file;
+		}
+		var w = bmp.width || 0;
+		var h = bmp.height || 0;
+		if (!w || !h) return file;
+		var needsResize = Math.max(w, h) > maxDim;
+		var needsJpeg = String(file.type || '').toLowerCase() !== 'image/jpeg';
+		if (!needsResize && !needsJpeg) return file;
+		var scale = Math.min(1, maxDim / Math.max(w, h));
+		var tw = Math.max(1, Math.round(w * scale));
+		var th = Math.max(1, Math.round(h * scale));
+		var canvas = document.createElement('canvas');
+		canvas.width = tw;
+		canvas.height = th;
+		var ctx = canvas.getContext('2d');
+		if (!ctx) return file;
+		ctx.drawImage(bmp, 0, 0, tw, th);
+		var blob = await new Promise(function (resolve) {
+			canvas.toBlob(function (b) { resolve(b); }, 'image/jpeg', quality);
+		});
+		if (!blob) return file;
+		try {
+			return new File([blob], 'photo.jpg', { type: 'image/jpeg' });
+		} catch (e) {
+			blob.name = 'photo.jpg';
+			return blob;
+		}
+	}
+
+	function uploadPhotoToServer(file) {
 		var startedAt = Date.now();
 		function withMinSpinner(fn) {
 			var elapsed = Date.now() - startedAt;
@@ -1381,14 +1432,15 @@
 		fd.append('action', 'etryon_upload_photo');
 		fd.append('nonce', window.etryonTryon.nonce);
 		fd.append('session_id', getSessionId());
-		fd.append('photo', f);
-		$.ajax({
+		fd.append('photo', file, file.name || 'photo.jpg');
+		return $.ajax({
 			url: window.etryonTryon.ajaxUrl,
 			type: 'POST',
 			data: fd,
 			processData: false,
-			contentType: false,
-			success: function (res) {
+			contentType: false
+		}).then(function (res) {
+			return new Promise(function (resolve, reject) {
 				withMinSpinner(function () {
 					hideUploadOverlay();
 					if (res.success && res.data && res.data.url) {
@@ -1396,20 +1448,36 @@
 						currentPhotoUrl = res.data.url;
 						setPreviewWithChangeButton(res.data.url);
 						updatePhotoState();
+						resolve(res);
 					} else {
 						previewWrap.empty();
 						showNotice(res.data && res.data.message ? res.data.message : 'Upload failed.');
+						reject(new Error('upload_failed'));
 					}
 				});
-			},
-			error: function () {
-				withMinSpinner(function () {
-					hideUploadOverlay();
-					previewWrap.empty();
-					showNotice('Upload failed.');
-				});
-			}
+			});
+		}).catch(function () {
+			withMinSpinner(function () {
+				hideUploadOverlay();
+				previewWrap.empty();
+				showNotice('Upload failed.');
+			});
+			throw new Error('upload_failed');
 		});
+	}
+
+	fileInput.on('change', function () {
+		var f = this.files && this.files[0];
+		if (!f) return;
+		var maxBytes = (window.etryonTryon && window.etryonTryon.maxBytes) || 5242880;
+		if (f.size > maxBytes) {
+			showNotice(window.etryonTryon && window.etryonTryon.strings ? window.etryonTryon.strings.error : 'File too large.');
+			return;
+		}
+		normalizeUploadImage(f).then(function (normalized) {
+			return uploadPhotoToServer(normalized);
+		}).catch(function () {});
+		this.value = '';
 	});
 
 	function getCameraConstraints() {
@@ -1462,37 +1530,9 @@
 				showNotice((window.etryonTryon && window.etryonTryon.strings && window.etryonTryon.strings.error) || 'Something went wrong.');
 				return;
 			}
-			showUploadOverlay('Uploading photo…');
-			var fd = new FormData();
-			fd.append('action', 'etryon_upload_photo');
-			fd.append('nonce', window.etryonTryon.nonce);
-			fd.append('session_id', getSessionId());
-			fd.append('photo', blob, 'photo.jpg');
-			$.ajax({
-				url: window.etryonTryon.ajaxUrl,
-				type: 'POST',
-				data: fd,
-				processData: false,
-				contentType: false,
-				success: function (res) {
-					if (res.success && res.data && res.data.url) {
-						hideUploadOverlay();
-						if (res.data.session_id) setSessionId(res.data.session_id);
-						currentPhotoUrl = res.data.url;
-						setPreviewWithChangeButton(res.data.url);
-						updatePhotoState();
-					} else {
-						hideUploadOverlay();
-						previewWrap.empty();
-						showNotice(res.data && res.data.message ? res.data.message : 'Upload failed.');
-					}
-				},
-				error: function () {
-					hideUploadOverlay();
-					previewWrap.empty();
-					showNotice('Upload failed.');
-				}
-			});
+			normalizeUploadImage(blob).then(function (normalized) {
+				return uploadPhotoToServer(normalized);
+			}).catch(function () {});
 		}, 'image/jpeg', 0.9);
 	}
 

@@ -381,4 +381,95 @@ class Etryon_Api {
 
 		return array( 'code' => $code, 'body' => $decoded );
 	}
+
+	/**
+	 * Upload shopper photo to Etryon storage (Supabase) via API.
+	 *
+	 * @param string $file_path   Local temp file path.
+	 * @param string $filename    Original filename.
+	 * @param string $mime_type   MIME type.
+	 * @param string $session_id  Storefront session id.
+	 * @return array{ url?: string, session_id?: string, error?: string }
+	 */
+	public function upload_photo_file( $file_path, $filename, $mime_type, $session_id ) {
+		$key = $this->get_api_key();
+		if ( empty( $key ) ) {
+			return array( 'error' => __( 'API key is not set.', 'etryon-virtual-try-on' ) );
+		}
+		if ( ! is_readable( $file_path ) ) {
+			return array( 'error' => __( 'Upload failed.', 'etryon-virtual-try-on' ) );
+		}
+
+		$base = apply_filters( 'etryon_api_base_url', $this->base_url );
+		$url  = rtrim( $base, '/' ) . '/v1/wordpress/upload_photo';
+		$timeout_seconds = (int) apply_filters( 'etryon_api_upload_timeout_seconds', 90 );
+		if ( $timeout_seconds < 15 ) {
+			$timeout_seconds = 15;
+		}
+
+		$body = array(
+			'session_id' => (string) $session_id,
+			'photo'      => array(
+				'file'     => $file_path,
+				'filename' => $filename ? (string) $filename : 'photo.jpg',
+				'type'     => $mime_type ? (string) $mime_type : 'image/jpeg',
+			),
+		);
+
+		$response = wp_remote_post(
+			$url,
+			array(
+				'method'  => 'POST',
+				'headers' => array(
+					'Authorization' => 'Bearer ' . $key,
+					'X-Site-Domain' => $this->get_site_domain(),
+					'X-Source'      => 'wordpress_plugin',
+				),
+				'body'    => $body,
+				'timeout' => $timeout_seconds,
+			)
+		);
+
+		if ( is_wp_error( $response ) ) {
+			return array( 'error' => $response->get_error_message() );
+		}
+
+		$code = (int) wp_remote_retrieve_response_code( $response );
+		$decoded = json_decode( wp_remote_retrieve_body( $response ), true );
+		if ( ! is_array( $decoded ) ) {
+			$decoded = array();
+		}
+
+		if ( $code < 200 || $code >= 300 || empty( $decoded['url'] ) ) {
+			$error_msg = isset( $decoded['error']['message'] ) ? (string) $decoded['error']['message'] : __( 'Upload failed.', 'etryon-virtual-try-on' );
+			return array( 'error' => $error_msg );
+		}
+
+		return array(
+			'url'        => (string) $decoded['url'],
+			'session_id' => isset( $decoded['session_id'] ) ? (string) $decoded['session_id'] : (string) $session_id,
+		);
+	}
+
+	/**
+	 * Recent uploaded photos for a session (stored on Etryon).
+	 *
+	 * @param string $session_id Session id.
+	 * @return array{ items?: array<int, array<string, string>>, error?: string }
+	 */
+	public function get_recent_uploads( $session_id ) {
+		$response = $this->request(
+			'POST',
+			'v1/wordpress/recent_uploads',
+			array(
+				'session_id' => (string) $session_id,
+			)
+		);
+		if ( ! in_array( $response['code'], array( 200, 201 ), true ) ) {
+			$error_msg = isset( $response['body']['error']['message'] ) ? (string) $response['body']['error']['message'] : __( 'Failed to load recent uploads.', 'etryon-virtual-try-on' );
+			return array( 'error' => $error_msg );
+		}
+		$items = isset( $response['body']['items'] ) && is_array( $response['body']['items'] ) ? $response['body']['items'] : array();
+		return array( 'items' => $items );
+	}
 }
