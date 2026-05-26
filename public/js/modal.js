@@ -1456,11 +1456,22 @@
 					}
 				});
 			});
-		}).catch(function () {
+		}).catch(function (xhr) {
+			var msg = 'Upload failed.';
+			if (xhr && xhr.responseJSON && xhr.responseJSON.data && xhr.responseJSON.data.message) {
+				msg = xhr.responseJSON.data.message;
+			} else if (xhr && xhr.responseText) {
+				try {
+					var parsed = JSON.parse(xhr.responseText);
+					if (parsed.data && parsed.data.message) {
+						msg = parsed.data.message;
+					}
+				} catch (e) {}
+			}
 			withMinSpinner(function () {
 				hideUploadOverlay();
 				previewWrap.empty();
-				showNotice('Upload failed.');
+				showNotice(msg);
 			});
 			throw new Error('upload_failed');
 		});

@@ -407,13 +407,16 @@ class Etryon_Api {
 			$timeout_seconds = 15;
 		}
 
-		$body = array(
-			'session_id' => (string) $session_id,
-			'photo'      => array(
-				'file'     => $file_path,
-				'filename' => $filename ? (string) $filename : 'photo.jpg',
-				'type'     => $mime_type ? (string) $mime_type : 'image/jpeg',
-			),
+		// JSON + base64: multipart from wp_remote_post is not reliably parsed by Supabase Edge Functions.
+		$file_data = file_get_contents( $file_path );
+		if ( false === $file_data ) {
+			return array( 'error' => __( 'Upload failed.', 'etryon-virtual-try-on' ) );
+		}
+
+		$payload = array(
+			'session_id'     => (string) $session_id,
+			'content_type'   => $mime_type ? (string) $mime_type : 'image/jpeg',
+			'content_base64' => base64_encode( $file_data ),
 		);
 
 		$response = wp_remote_post(
@@ -422,10 +425,11 @@ class Etryon_Api {
 				'method'  => 'POST',
 				'headers' => array(
 					'Authorization' => 'Bearer ' . $key,
+					'Content-Type'  => 'application/json; charset=utf-8',
 					'X-Site-Domain' => $this->get_site_domain(),
 					'X-Source'      => 'wordpress_plugin',
 				),
-				'body'    => $body,
+				'body'    => wp_json_encode( $payload ),
 				'timeout' => $timeout_seconds,
 			)
 		);
