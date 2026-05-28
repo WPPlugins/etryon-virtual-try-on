@@ -32,6 +32,7 @@ class Etryon_DB {
 			created_at DATETIME NOT NULL,
 			completed_at DATETIME DEFAULT NULL,
 			expires_at DATETIME DEFAULT NULL,
+			user_acknowledged TINYINT(1) NOT NULL DEFAULT 0,
 			PRIMARY KEY (id),
 			UNIQUE KEY task_id (task_id),
 			KEY session_id (session_id),

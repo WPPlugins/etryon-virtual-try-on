@@ -25,6 +25,8 @@ class Etryon_Ajax {
 	private function __construct() {
 		add_action( 'wp_ajax_etryon_create_task', array( $this, 'create_task' ) );
 		add_action( 'wp_ajax_nopriv_etryon_create_task', array( $this, 'create_task' ) );
+		add_action( 'wp_ajax_etryon_commit_task', array( $this, 'commit_task' ) );
+		add_action( 'wp_ajax_nopriv_etryon_commit_task', array( $this, 'commit_task' ) );
 		add_action( 'wp_ajax_etryon_task_status', array( $this, 'task_status' ) );
 		add_action( 'wp_ajax_nopriv_etryon_task_status', array( $this, 'task_status' ) );
 		add_action( 'wp_ajax_etryon_history', array( $this, 'history' ) );
@@ -213,6 +215,73 @@ class Etryon_Ajax {
 		$api    = new Etryon_Api();
 		$session_id = $this->get_session_id();
 
+		$background_keys = Etryon_Settings::get_instance()->get_background_keys_for_generation();
+		if ( 1 === count( $background_keys ) ) {
+			$background_choice = $background_keys[0];
+		} else {
+			$background_choice = $background_keys[ array_rand( $background_keys ) ];
+		}
+		$client_request_id = isset( $_POST['client_request_id'] ) ? sanitize_text_field( wp_unslash( $_POST['client_request_id'] ) ) : '';
+		if ( ! $client_request_id || ! preg_match( '/^[a-f0-9-]{16,64}$/i', $client_request_id ) ) {
+			$client_request_id = wp_generate_uuid4();
+		}
+		$result = $api->create_task( array(
+			'user_photo_url'  => $photo_url,
+			'garment_image_url' => $garment_url,
+			'aspect_ratio'    => get_option( 'etryon_aspect_ratio', '1:1' ),
+			'background'      => $background_choice,
+			'beauty_enabled'  => ( (int) get_option( 'etryon_beauty_enabled', 0 ) ) ? true : false,
+			'client_request_id' => $client_request_id,
+			'defer_billing'     => true,
+		) );
+		if ( ! empty( $result['error'] ) ) {
+			wp_send_json_error( array( 'message' => $this->to_public_error_message( $result['error'] ) ) );
+		}
+		$task_id = isset( $result['task_id'] ) ? $result['task_id'] : '';
+		if ( ! $task_id ) {
+			wp_send_json_error( array( 'message' => __( 'No task ID returned.', 'etryon-virtual-try-on' ) ) );
+		}
+		global $wpdb;
+		$table = Etryon_DB::table_generations();
+		$retention = get_option( 'etryon_generated_retention_days', '7' );
+		$expires_at = null;
+		if ( $retention !== '-1' && is_numeric( $retention ) && (int) $retention > 0 ) {
+			$expires_at = gmdate( 'Y-m-d H:i:s', strtotime( '+' . (int) $retention . ' days' ) );
+		}
+		$wpdb->insert( $table, array(
+			'task_id'   => $task_id,
+			'session_id' => $session_id,
+			'product_id' => $product_id,
+			'variation_id' => $variation_id,
+			'status'    => 'pending',
+			'user_acknowledged' => 0,
+			'created_at' => current_time( 'mysql' ),
+			'expires_at' => $expires_at,
+		) );
+		$request_id = $wpdb->insert_id;
+		Etryon_Background_Poll::schedule_poll( $task_id );
+		wp_send_json_success(
+			array(
+				'task_id'           => $task_id,
+				'request_id'        => $request_id,
+				'session_id'        => $session_id,
+				'client_request_id' => $client_request_id,
+			)
+		);
+	}
+
+	/**
+	 * Mark a generation as user-confirmed (shown in history after success).
+	 */
+	public function commit_task() {
+		$this->verify_nonce();
+		$task_id = isset( $_POST['task_id'] ) ? sanitize_text_field( wp_unslash( $_POST['task_id'] ) ) : '';
+		if ( ! $task_id ) {
+			wp_send_json_error( array( 'message' => __( 'Missing task_id.', 'etryon-virtual-try-on' ) ) );
+		}
+		$client_request_id = isset( $_POST['client_request_id'] ) ? sanitize_text_field( wp_unslash( $_POST['client_request_id'] ) ) : '';
+		$session_id = $this->get_session_id();
+
 		$identity = $this->get_daily_limit_identity( $session_id );
 		$limit    = $this->get_daily_limit_value_for_identity( $identity['type'] );
 		if ( null !== $limit ) {
@@ -236,46 +305,64 @@ class Etryon_Ajax {
 			}
 		}
 
-		$background_keys = Etryon_Settings::get_instance()->get_background_keys_for_generation();
-		if ( 1 === count( $background_keys ) ) {
-			$background_choice = $background_keys[0];
-		} else {
-			$background_choice = $background_keys[ array_rand( $background_keys ) ];
+		if ( $client_request_id && preg_match( '/^[a-f0-9-]{16,64}$/i', $client_request_id ) ) {
+			$api = new Etryon_Api();
+			$bill = $api->confirm_billing( $client_request_id );
+			if ( ! empty( $bill['error'] ) ) {
+				if ( null !== $limit ) {
+					global $wpdb;
+					$usage_table = Etryon_DB::table_daily_usage();
+					$today       = wp_date( 'Y-m-d' );
+					$wpdb->query(
+						$wpdb->prepare(
+							'UPDATE %i SET count = GREATEST(count - 1, 0), updated_at = %s WHERE usage_date = %s AND identity_type = %s AND identity_value = %s',
+							$usage_table,
+							current_time( 'mysql' ),
+							$today,
+							$identity['type'],
+							$identity['value']
+						)
+					);
+				}
+				wp_send_json_error(
+					array(
+						'message'    => $this->to_public_error_message( $bill['error'] ),
+						'keep_photo' => 1,
+					)
+				);
+			}
 		}
-		$result = $api->create_task( array(
-			'user_photo_url'  => $photo_url,
-			'garment_image_url' => $garment_url,
-			'aspect_ratio'    => get_option( 'etryon_aspect_ratio', '1:1' ),
-			'background'      => $background_choice,
-			'beauty_enabled'  => ( (int) get_option( 'etryon_beauty_enabled', 0 ) ) ? true : false,
-			'client_request_id' => substr( sha1( $session_id . '|' . $product_id . '|' . $variation_id . '|' . gmdate( 'Y-m-d H:i' ) ), 0, 32 ),
-		) );
-		if ( ! empty( $result['error'] ) ) {
-			wp_send_json_error( array( 'message' => $this->to_public_error_message( $result['error'] ) ) );
-		}
-		$task_id = isset( $result['task_id'] ) ? $result['task_id'] : '';
-		if ( ! $task_id ) {
-			wp_send_json_error( array( 'message' => __( 'No task ID returned.', 'etryon-virtual-try-on' ) ) );
-		}
+
 		global $wpdb;
 		$table = Etryon_DB::table_generations();
-		$retention = get_option( 'etryon_generated_retention_days', '7' );
-		$expires_at = null;
-		if ( $retention !== '-1' && is_numeric( $retention ) && (int) $retention > 0 ) {
-			$expires_at = gmdate( 'Y-m-d H:i:s', strtotime( '+' . (int) $retention . ' days' ) );
+		$updated = $wpdb->update(
+			$table,
+			array( 'user_acknowledged' => 1 ),
+			array(
+				'task_id'            => $task_id,
+				'session_id'         => $session_id,
+				'user_acknowledged'  => 0,
+			),
+			array( '%d' ),
+			array( '%s', '%s', '%d' )
+		);
+		if ( false === $updated ) {
+			wp_send_json_error( array( 'message' => __( 'Task not found.', 'etryon-virtual-try-on' ) ) );
 		}
-		$wpdb->insert( $table, array(
-			'task_id'   => $task_id,
-			'session_id' => $session_id,
-			'product_id' => $product_id,
-			'variation_id' => $variation_id,
-			'status'    => 'pending',
-			'created_at' => current_time( 'mysql' ),
-			'expires_at' => $expires_at,
-		) );
-		$request_id = $wpdb->insert_id;
-		Etryon_Background_Poll::schedule_poll( $task_id );
-		wp_send_json_success( array( 'task_id' => $task_id, 'request_id' => $request_id, 'session_id' => $session_id ) );
+		if ( 0 === $updated ) {
+			$already = $wpdb->get_var(
+				$wpdb->prepare(
+					'SELECT id FROM %i WHERE task_id = %s AND session_id = %s AND user_acknowledged = 1 LIMIT 1',
+					$table,
+					$task_id,
+					$session_id
+				)
+			);
+			if ( ! $already ) {
+				wp_send_json_error( array( 'message' => __( 'Task not found.', 'etryon-virtual-try-on' ) ) );
+			}
+		}
+		wp_send_json_success( array( 'task_id' => $task_id ) );
 	}
 
 	/**
@@ -330,7 +417,7 @@ class Etryon_Ajax {
 		$table = Etryon_DB::table_generations();
 		$total = (int) $wpdb->get_var(
 			$wpdb->prepare(
-				'SELECT COUNT(1) FROM %i WHERE session_id = %s AND status = %s AND result_image_url <> %s',
+				'SELECT COUNT(1) FROM %i WHERE session_id = %s AND status = %s AND result_image_url <> %s AND user_acknowledged = 1',
 				$table,
 				$session_id,
 				'succeeded',
@@ -347,7 +434,7 @@ class Etryon_Ajax {
 		}
 		$rows = $wpdb->get_results(
 			$wpdb->prepare(
-				'SELECT id, result_image_url FROM %i WHERE session_id = %s AND status = %s AND result_image_url <> %s ORDER BY created_at DESC LIMIT %d OFFSET %d',
+				'SELECT id, result_image_url FROM %i WHERE session_id = %s AND status = %s AND result_image_url <> %s AND user_acknowledged = 1 ORDER BY created_at DESC LIMIT %d OFFSET %d',
 				$table,
 				$session_id,
 				'succeeded',

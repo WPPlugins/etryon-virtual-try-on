@@ -205,6 +205,7 @@ class Etryon_Api {
 			'beauty_enabled'    => ! empty( $params['beauty_enabled'] ),
 			'source'            => 'wordpress_plugin',
 			'client_request_id' => isset( $params['client_request_id'] ) && $params['client_request_id'] ? (string) $params['client_request_id'] : wp_generate_uuid4(),
+			'defer_billing'     => ! empty( $params['defer_billing'] ),
 		);
 
 		$response = $this->request( 'POST', 'v1/tasks', $body );
@@ -223,6 +224,37 @@ class Etryon_Api {
 			'task_id'           => (string) $response['body']['task_id'],
 			'client_request_id' => isset( $response['body']['client_request_id'] ) ? (string) $response['body']['client_request_id'] : $body['client_request_id'],
 		);
+	}
+
+	/**
+	 * Confirm billing for a deferred try-on (charges API credits once).
+	 *
+	 * @param string $client_request_id Client request id from create_task.
+	 * @return array{ ok?: bool, error?: string }
+	 */
+	public function confirm_billing( $client_request_id ) {
+		$key = $this->get_api_key();
+		if ( empty( $key ) ) {
+			return array( 'error' => __( 'API key is not set.', 'etryon-virtual-try-on' ) );
+		}
+		$client_request_id = trim( (string) $client_request_id );
+		if ( '' === $client_request_id ) {
+			return array( 'error' => __( 'Missing client request id.', 'etryon-virtual-try-on' ) );
+		}
+		$response = $this->request(
+			'POST',
+			'v1/tasks/confirm_billing',
+			array( 'client_request_id' => $client_request_id )
+		);
+		if ( 200 !== $response['code'] || empty( $response['body']['ok'] ) ) {
+			$error_code = isset( $response['body']['error']['code'] ) ? (string) $response['body']['error']['code'] : '';
+			$error_msg  = isset( $response['body']['error']['message'] ) ? (string) $response['body']['error']['message'] : __( 'Failed to confirm try-on billing.', 'etryon-virtual-try-on' );
+			if ( 'insufficient_credits' === $error_code ) {
+				$error_msg = __( 'Try-on is temporarily unavailable. Please try again later.', 'etryon-virtual-try-on' );
+			}
+			return array( 'error' => $error_msg );
+		}
+		return array( 'ok' => true );
 	}
 
 	/**
