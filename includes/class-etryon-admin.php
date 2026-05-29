@@ -213,15 +213,16 @@ class Etryon_Admin {
 		$recent_total_pages = 1;
 		// phpcs:disable WordPress.DB.DirectDatabaseQuery -- Custom etryon_generations table; live admin list and counts.
 		if ( $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $table ) ) === $table ) {
-			$recent_total = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(1) FROM %i', $table ) );
+			$ack_where = 'user_acknowledged = 1';
+			$recent_total = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(1) FROM %i WHERE ' . $ack_where, $table ) );
 			$jobs_total   = $recent_total;
 
 			$tz = function_exists( 'wp_timezone' ) ? wp_timezone() : new DateTimeZone( 'UTC' );
 			$now = new DateTimeImmutable( 'now', $tz );
 			$today_start = $now->setTime( 0, 0, 0 )->format( 'Y-m-d H:i:s' );
 			$month_start = $now->modify( 'first day of this month' )->setTime( 0, 0, 0 )->format( 'Y-m-d H:i:s' );
-			$jobs_today = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(1) FROM %i WHERE created_at >= %s', $table, $today_start ) );
-			$jobs_month = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(1) FROM %i WHERE created_at >= %s', $table, $month_start ) );
+			$jobs_today = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(1) FROM %i WHERE ' . $ack_where . ' AND created_at >= %s', $table, $today_start ) );
+			$jobs_month = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(1) FROM %i WHERE ' . $ack_where . ' AND created_at >= %s', $table, $month_start ) );
 
 			$recent_total_pages = $per_page > 0 ? (int) ceil( $recent_total / $per_page ) : 1;
 			if ( $recent_total_pages < 1 ) {
@@ -233,7 +234,7 @@ class Etryon_Admin {
 			$offset = ( $recent_page - 1 ) * $per_page;
 			$recent = $wpdb->get_results(
 				$wpdb->prepare(
-					'SELECT id, task_id, product_id, variation_id, status, result_image_url, error_message, created_at FROM %i ORDER BY created_at DESC LIMIT %d OFFSET %d',
+					'SELECT id, task_id, product_id, variation_id, status, result_image_url, error_message, created_at FROM %i WHERE ' . $ack_where . ' ORDER BY created_at DESC LIMIT %d OFFSET %d',
 					$table,
 					$per_page,
 					$offset

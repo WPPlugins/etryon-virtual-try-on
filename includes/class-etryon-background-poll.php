@@ -72,7 +72,41 @@ class Etryon_Background_Poll {
 			return;
 		}
 		delete_transient( $count_key );
-		if ( $status === 'succeeded' && ! empty( $res['result_url'] ) ) {
+		self::apply_terminal_status( $task_id, $res );
+	}
+
+	/**
+	 * Persist succeeded/failed status from an API poll response (no reschedule).
+	 *
+	 * @param string               $task_id Task id.
+	 * @param array<string, mixed> $res     API task status payload.
+	 */
+	public static function sync_task_from_api_status( $task_id, $res ) {
+		if ( ! $task_id || ! is_array( $res ) ) {
+			return;
+		}
+		$status = isset( $res['status'] ) ? (string) $res['status'] : 'pending';
+		if ( ! in_array( $status, array( 'succeeded', 'failed' ), true ) ) {
+			return;
+		}
+		global $wpdb;
+		$table = Etryon_DB::table_generations();
+		$row   = $wpdb->get_row( $wpdb->prepare( 'SELECT status FROM %i WHERE task_id = %s', $table, $task_id ), ARRAY_A );
+		if ( ! $row || 'pending' !== $row['status'] ) {
+			return;
+		}
+		self::apply_terminal_status( $task_id, $res );
+	}
+
+	/**
+	 * @param string               $task_id Task id.
+	 * @param array<string, mixed> $res     API task status payload.
+	 */
+	private static function apply_terminal_status( $task_id, $res ) {
+		global $wpdb;
+		$table  = Etryon_DB::table_generations();
+		$status = isset( $res['status'] ) ? (string) $res['status'] : 'pending';
+		if ( 'succeeded' === $status && ! empty( $res['result_url'] ) ) {
 			$remote_url = $res['result_url'];
 			$upload_dir = wp_upload_dir();
 			$subdir     = 'etryon-virtual-try-on/' . gmdate( 'Y/m/d' );
@@ -99,8 +133,10 @@ class Etryon_Background_Poll {
 			$wpdb->update( $table, array( 'status' => 'succeeded', 'result_image_path' => $path, 'result_image_url' => $url, 'completed_at' => current_time( 'mysql' ), 'expires_at' => $expires_at ), array( 'task_id' => $task_id ) );
 			return;
 		}
-		$err = isset( $res['error_message'] ) ? $res['error_message'] : __( 'Generation failed', 'etryon-virtual-try-on' );
-		$wpdb->update( $table, array( 'status' => 'failed', 'error_message' => $err, 'completed_at' => current_time( 'mysql' ) ), array( 'task_id' => $task_id ) );
+		if ( 'failed' === $status ) {
+			$err = isset( $res['error_message'] ) ? $res['error_message'] : __( 'Generation failed', 'etryon-virtual-try-on' );
+			$wpdb->update( $table, array( 'status' => 'failed', 'error_message' => $err, 'completed_at' => current_time( 'mysql' ) ), array( 'task_id' => $task_id ) );
+		}
 	}
 }
 // phpcs:enable WordPress.DB.DirectDatabaseQuery

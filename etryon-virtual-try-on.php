@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Etryon Virtual Try-On
  * Description: Add AI-powered virtual try-on to WooCommerce product pages. Users upload a photo and see themselves wearing the product.
- * Version: 1.0.11
+ * Version: 1.0.12
  * Author: Etryon.ai
  * Author URI: https://etryon.ai
  * License: GPL v2 or later
@@ -19,7 +19,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'ETRYON_TRYON_VERSION', '1.0.11' );
+define( 'ETRYON_TRYON_VERSION', '1.0.12' );
 define( 'ETRYON_TRYON_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
 define( 'ETRYON_TRYON_PLUGIN_URL', plugin_dir_url( __FILE__ ) );
 define( 'ETRYON_TRYON_PLUGIN_BASENAME', plugin_basename( __FILE__ ) );

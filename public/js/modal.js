@@ -137,7 +137,33 @@
 		};
 	}
 
+	function ensureGarmentUrl() {
+		if (currentGarmentUrl) {
+			return currentGarmentUrl;
+		}
+		var form = $('form.variations_form').first();
+		if (form.length) {
+			var vid = parseInt(form.find('input[name="variation_id"]').val() || 0, 10) || 0;
+			if (vid) {
+				currentVariationId = vid;
+				var resolved = resolveSelectedVariationImage(form, vid);
+				if (resolved) {
+					currentGarmentUrl = resolved;
+					return currentGarmentUrl;
+				}
+			}
+		}
+		if (currentProductId) {
+			var $tryBtn = $('.etryon-tryon-btn[data-product-id="' + currentProductId + '"]').first();
+			if ($tryBtn.length && $tryBtn.data('image-url')) {
+				currentGarmentUrl = String($tryBtn.data('image-url'));
+			}
+		}
+		return currentGarmentUrl;
+	}
+
 	function schedulePrefetch() {
+		ensureGarmentUrl();
 		if (!currentPhotoUrl || !currentGarmentUrl) {
 			return;
 		}
@@ -148,6 +174,18 @@
 			prefetchDebounceTimer = null;
 			runPrefetchCreate();
 		}, 150);
+	}
+
+	function kickPrefetchIfReady() {
+		ensureGarmentUrl();
+		if (!currentPhotoUrl || !currentGarmentUrl) {
+			return;
+		}
+		if (prefetchDebounceTimer) {
+			clearTimeout(prefetchDebounceTimer);
+			prefetchDebounceTimer = null;
+		}
+		runPrefetchCreate();
 	}
 
 	function handlePrefetchCreateFailure(res, xhr) {
@@ -1576,6 +1614,7 @@
 					currentPhotoUrl = url;
 					setPreviewWithChangeButton(url);
 					updatePhotoState();
+					kickPrefetchIfReady();
 				});
 				grid.append(el);
 			});
@@ -1668,6 +1707,7 @@
 						currentPhotoUrl = res.data.url;
 						setPreviewWithChangeButton(res.data.url);
 						updatePhotoState();
+						kickPrefetchIfReady();
 						resolve(res);
 					} else {
 						previewWrap.empty();
@@ -2022,6 +2062,7 @@
 
 	$('form.variations_form')
 		.on('show_variation found_variation', function (e, variation) {
+			var prevGarment = currentGarmentUrl;
 			if (variation && variation.variation_id) {
 				currentVariationId = parseInt(variation.variation_id, 10) || 0;
 				addToCartBtn.data('variation_id', currentVariationId);
@@ -2031,6 +2072,12 @@
 					var resolvedImage = resolveSelectedVariationImage($(this), currentVariationId);
 					if (resolvedImage) currentGarmentUrl = resolvedImage;
 				}
+			}
+			if (currentPhotoUrl && currentGarmentUrl && currentGarmentUrl !== prevGarment) {
+				invalidatePrefetch();
+				kickPrefetchIfReady();
+			} else if (currentPhotoUrl && !prevGarment && currentGarmentUrl) {
+				kickPrefetchIfReady();
 			}
 			updateProductCard();
 			updateAddToCartLabelWithPrice();

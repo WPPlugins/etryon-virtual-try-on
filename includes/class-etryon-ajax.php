@@ -259,7 +259,6 @@ class Etryon_Ajax {
 			'expires_at' => $expires_at,
 		) );
 		$request_id = $wpdb->insert_id;
-		Etryon_Background_Poll::schedule_poll( $task_id );
 		wp_send_json_success(
 			array(
 				'task_id'           => $task_id,
@@ -361,6 +360,8 @@ class Etryon_Ajax {
 			if ( ! $already ) {
 				wp_send_json_error( array( 'message' => __( 'Task not found.', 'etryon-virtual-try-on' ) ) );
 			}
+		} else {
+			Etryon_Background_Poll::schedule_poll( $task_id );
 		}
 		wp_send_json_success( array( 'task_id' => $task_id ) );
 	}
@@ -384,7 +385,7 @@ class Etryon_Ajax {
 			),
 			ARRAY_A
 		);
-		if ( $row ) {
+		if ( $row && isset( $row['status'] ) && 'pending' !== $row['status'] ) {
 			wp_send_json_success( array(
 				'status'   => $row['status'],
 				'result_url' => $row['result_image_url'],
@@ -395,7 +396,34 @@ class Etryon_Ajax {
 		}
 		$api = new Etryon_Api();
 		$res = $api->get_task_status( $task_id );
-		wp_send_json_success( array( 'status' => $res['status'], 'result_url' => isset( $res['result_url'] ) ? $res['result_url'] : '', 'error_message' => $this->to_public_error_message( isset( $res['error_message'] ) ? $res['error_message'] : '' ) ) );
+		$status = isset( $res['status'] ) ? (string) $res['status'] : 'pending';
+		if ( $row && in_array( $status, array( 'succeeded', 'failed' ), true ) ) {
+			Etryon_Background_Poll::sync_task_from_api_status( $task_id, $res );
+			$row = $wpdb->get_row(
+				$wpdb->prepare(
+					'SELECT status, result_image_url, error_message, product_id, variation_id FROM %i WHERE task_id = %s',
+					$table,
+					$task_id
+				),
+				ARRAY_A
+			);
+			if ( $row && 'pending' !== $row['status'] ) {
+				wp_send_json_success( array(
+					'status'   => $row['status'],
+					'result_url' => $row['result_image_url'],
+					'error_message' => $this->to_public_error_message( $row['error_message'] ),
+					'product_id' => (int) $row['product_id'],
+					'variation_id' => (int) $row['variation_id'],
+				) );
+			}
+		}
+		wp_send_json_success( array(
+			'status'        => $status,
+			'result_url'    => isset( $res['result_url'] ) ? $res['result_url'] : '',
+			'error_message' => $this->to_public_error_message( isset( $res['error_message'] ) ? $res['error_message'] : '' ),
+			'product_id'    => $row ? (int) $row['product_id'] : 0,
+			'variation_id'  => $row ? (int) $row['variation_id'] : 0,
+		) );
 	}
 
 	/**
