@@ -488,6 +488,77 @@ class Etryon_Api {
 	}
 
 	/**
+	 * Upload product garment image to Etryon storage (Supabase) via API.
+	 *
+	 * @param string $file_path    Local file path.
+	 * @param string $filename     Original filename.
+	 * @param string $mime_type    MIME type.
+	 * @param int    $product_id   WooCommerce product ID.
+	 * @param int    $variation_id WooCommerce variation ID (0 if none).
+	 * @return array{ url?: string, error?: string }
+	 */
+	public function upload_garment_file( $file_path, $filename, $mime_type, $product_id, $variation_id = 0 ) {
+		$key = $this->get_api_key();
+		if ( empty( $key ) ) {
+			return array( 'error' => __( 'API key is not set.', 'etryon-virtual-try-on' ) );
+		}
+		if ( ! is_readable( $file_path ) ) {
+			return array( 'error' => __( 'Garment image not found.', 'etryon-virtual-try-on' ) );
+		}
+
+		$base = apply_filters( 'etryon_api_base_url', $this->base_url );
+		$url  = rtrim( $base, '/' ) . '/v1/wordpress/upload_garment';
+		$timeout_seconds = (int) apply_filters( 'etryon_api_upload_timeout_seconds', 90 );
+		if ( $timeout_seconds < 15 ) {
+			$timeout_seconds = 15;
+		}
+
+		$file_data = file_get_contents( $file_path );
+		if ( false === $file_data ) {
+			return array( 'error' => __( 'Garment image not found.', 'etryon-virtual-try-on' ) );
+		}
+
+		$payload = array(
+			'product_id'       => max( 0, (int) $product_id ),
+			'variation_id'     => max( 0, (int) $variation_id ),
+			'content_type'     => $mime_type ? (string) $mime_type : 'image/jpeg',
+			'content_base64'   => base64_encode( $file_data ),
+		);
+
+		$response = wp_remote_post(
+			$url,
+			array(
+				'method'  => 'POST',
+				'headers' => array(
+					'Authorization' => 'Bearer ' . $key,
+					'Content-Type'  => 'application/json; charset=utf-8',
+					'X-Site-Domain' => $this->get_site_domain(),
+					'X-Source'      => 'wordpress_plugin',
+				),
+				'body'    => wp_json_encode( $payload ),
+				'timeout' => $timeout_seconds,
+			)
+		);
+
+		if ( is_wp_error( $response ) ) {
+			return array( 'error' => $response->get_error_message() );
+		}
+
+		$code    = (int) wp_remote_retrieve_response_code( $response );
+		$decoded = json_decode( wp_remote_retrieve_body( $response ), true );
+		if ( ! is_array( $decoded ) ) {
+			$decoded = array();
+		}
+
+		if ( $code < 200 || $code >= 300 || empty( $decoded['url'] ) ) {
+			$error_msg = isset( $decoded['error']['message'] ) ? (string) $decoded['error']['message'] : __( 'Garment upload failed.', 'etryon-virtual-try-on' );
+			return array( 'error' => $error_msg );
+		}
+
+		return array( 'url' => (string) $decoded['url'] );
+	}
+
+	/**
 	 * Recent uploaded photos for a session (stored on Etryon).
 	 *
 	 * @param string $session_id Session id.

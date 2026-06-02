@@ -201,6 +201,220 @@ class Etryon_Ajax {
 	}
 
 	/**
+	 * Resolve garment image on disk (media library / uploads dir) for server-side upload.
+	 *
+	 * @param string $garment_url  Storefront garment URL.
+	 * @param int    $product_id   Product ID.
+	 * @param int    $variation_id Variation ID.
+	 * @return array{ path: string, mime: string, filename: string }|null
+	 */
+	private function resolve_garment_file_for_upload( $garment_url, $product_id, $variation_id ) {
+		$attachment_ids = array();
+
+		if ( $variation_id > 0 ) {
+			$variation = wc_get_product( $variation_id );
+			if ( $variation && (int) $variation->get_parent_id() === (int) $product_id ) {
+				$image_id = (int) $variation->get_image_id();
+				if ( $image_id > 0 ) {
+					$attachment_ids[] = $image_id;
+				}
+			}
+		}
+
+		if ( $product_id > 0 ) {
+			$product = wc_get_product( $product_id );
+			if ( $product ) {
+				$image_id = (int) $product->get_image_id();
+				if ( $image_id > 0 ) {
+					$attachment_ids[] = $image_id;
+				}
+			}
+		}
+
+		if ( $garment_url ) {
+			$from_url = (int) attachment_url_to_postid( $garment_url );
+			if ( ! $from_url ) {
+				$from_url = (int) $this->attachment_id_from_scaled_url( $garment_url );
+			}
+			if ( $from_url > 0 ) {
+				$attachment_ids[] = $from_url;
+			}
+		}
+
+		$attachment_ids = array_values( array_unique( array_filter( $attachment_ids ) ) );
+		foreach ( $attachment_ids as $attachment_id ) {
+			$resolved = $this->garment_file_from_attachment( $attachment_id );
+			if ( $resolved ) {
+				return $resolved;
+			}
+		}
+
+		if ( $garment_url ) {
+			$local_path = $this->local_path_from_upload_url( $garment_url );
+			if ( $local_path ) {
+				$filetype = wp_check_filetype( $local_path );
+				$mime     = ! empty( $filetype['type'] ) ? (string) $filetype['type'] : 'image/jpeg';
+				if ( $this->is_allowed_garment_mime( $mime ) ) {
+					return array(
+						'path'     => $local_path,
+						'mime'     => $mime,
+						'filename' => basename( $local_path ),
+					);
+				}
+			}
+		}
+
+		return null;
+	}
+
+	/**
+	 * @param int $attachment_id Attachment post ID.
+	 * @return array{ path: string, mime: string, filename: string }|null
+	 */
+	private function garment_file_from_attachment( $attachment_id ) {
+		$attachment_id = (int) $attachment_id;
+		if ( $attachment_id <= 0 ) {
+			return null;
+		}
+		$path = get_attached_file( $attachment_id );
+		if ( ! $path || ! is_readable( $path ) || filesize( $path ) <= 0 ) {
+			return null;
+		}
+		$mime = get_post_mime_type( $attachment_id );
+		if ( ! $mime ) {
+			$filetype = wp_check_filetype( $path );
+			$mime     = ! empty( $filetype['type'] ) ? (string) $filetype['type'] : '';
+		}
+		if ( ! $this->is_allowed_garment_mime( $mime ) ) {
+			return null;
+		}
+		return array(
+			'path'     => $path,
+			'mime'     => $mime,
+			'filename' => basename( $path ),
+		);
+	}
+
+	/**
+	 * @param string $url Attachment or scaled image URL.
+	 * @return int Attachment ID or 0.
+	 */
+	private function attachment_id_from_scaled_url( $url ) {
+		$url = remove_query_arg( array( 'w', 'h', 'crop', 'ssl' ), (string) $url );
+		$path = wp_parse_url( $url, PHP_URL_PATH );
+		if ( ! $path ) {
+			return 0;
+		}
+		$filename = basename( $path );
+		$filename = preg_replace( '/-\d+x\d+(?=\.[^.]+$)/', '', $filename );
+		if ( ! $filename ) {
+			return 0;
+		}
+		$upload_dir = wp_upload_dir();
+		if ( empty( $upload_dir['baseurl'] ) ) {
+			return 0;
+		}
+		$base_path = wp_parse_url( $upload_dir['baseurl'], PHP_URL_PATH );
+		if ( ! $base_path || strpos( $path, $base_path ) !== 0 ) {
+			$pos = strpos( $path, '/wp-content/uploads/' );
+			if ( false === $pos ) {
+				return 0;
+			}
+			$relative = substr( $path, $pos + strlen( '/wp-content/uploads/' ) );
+		} else {
+			$relative = ltrim( substr( $path, strlen( $base_path ) ), '/' );
+		}
+		$relative = preg_replace( '/-\d+x\d+(?=\.[^.]+$)/', '', $relative );
+		$original_url = trailingslashit( $upload_dir['baseurl'] ) . $relative;
+		return (int) attachment_url_to_postid( $original_url );
+	}
+
+	/**
+	 * @param string $url Public uploads URL.
+	 * @return string Local filesystem path or empty string.
+	 */
+	private function local_path_from_upload_url( $url ) {
+		$url  = remove_query_arg( array( 'w', 'h', 'crop', 'ssl' ), (string) $url );
+		$path = wp_parse_url( $url, PHP_URL_PATH );
+		if ( ! $path ) {
+			return '';
+		}
+		$upload_dir = wp_upload_dir();
+		if ( empty( $upload_dir['basedir'] ) || empty( $upload_dir['baseurl'] ) ) {
+			return '';
+		}
+		$base_path = wp_parse_url( $upload_dir['baseurl'], PHP_URL_PATH );
+		if ( $base_path && strpos( $path, $base_path ) === 0 ) {
+			$relative = ltrim( substr( $path, strlen( $base_path ) ), '/' );
+		} else {
+			$pos = strpos( $path, '/wp-content/uploads/' );
+			if ( false === $pos ) {
+				return '';
+			}
+			$relative = substr( $path, $pos + strlen( '/wp-content/uploads/' ) );
+		}
+		$relative   = preg_replace( '/-\d+x\d+(?=\.[^.]+$)/', '', $relative );
+		$local_path = trailingslashit( $upload_dir['basedir'] ) . $relative;
+		if ( is_readable( $local_path ) && filesize( $local_path ) > 0 ) {
+			return $local_path;
+		}
+		return '';
+	}
+
+	/**
+	 * @param string $mime MIME type.
+	 * @return bool
+	 */
+	private function is_allowed_garment_mime( $mime ) {
+		$mime = strtolower( trim( (string) $mime ) );
+		$allowed = get_option( 'etryon_upload_allowed_types', 'jpg,jpeg,png,webp' );
+		$allowed = array_map( 'trim', explode( ',', strtolower( (string) $allowed ) ) );
+		$map     = array(
+			'image/jpeg' => array( 'jpg', 'jpeg' ),
+			'image/jpg'  => array( 'jpg', 'jpeg' ),
+			'image/png'  => array( 'png' ),
+			'image/webp' => array( 'webp' ),
+		);
+		if ( ! isset( $map[ $mime ] ) ) {
+			return false;
+		}
+		foreach ( $map[ $mime ] as $ext ) {
+			if ( in_array( $ext, $allowed, true ) ) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/**
+	 * Upload garment from local disk to Etryon storage; fall back to public URL only when local file is unavailable.
+	 *
+	 * @param string     $garment_url  Storefront garment URL.
+	 * @param int        $product_id   Product ID.
+	 * @param int        $variation_id Variation ID.
+	 * @param Etryon_Api $api          API client.
+	 * @return array{ url?: string, error?: string }
+	 */
+	private function prepare_garment_url_for_task( $garment_url, $product_id, $variation_id, $api ) {
+		$file = $this->resolve_garment_file_for_upload( $garment_url, $product_id, $variation_id );
+		if ( ! $file ) {
+			return array( 'url' => $garment_url );
+		}
+		$upload = $api->upload_garment_file(
+			$file['path'],
+			$file['filename'],
+			$file['mime'],
+			$product_id,
+			$variation_id
+		);
+		if ( ! empty( $upload['url'] ) ) {
+			return array( 'url' => (string) $upload['url'] );
+		}
+		$error_msg = ! empty( $upload['error'] ) ? (string) $upload['error'] : __( 'Garment upload failed.', 'etryon-virtual-try-on' );
+		return array( 'error' => $error_msg );
+	}
+
+	/**
 	 * Create try-on task: validate input, call API, insert row, schedule background poll.
 	 */
 	public function create_task() {
@@ -213,6 +427,11 @@ class Etryon_Ajax {
 			wp_send_json_error( array( 'message' => __( 'Missing required fields.', 'etryon-virtual-try-on' ) ) );
 		}
 		$api    = new Etryon_Api();
+		$garment = $this->prepare_garment_url_for_task( $garment_url, $product_id, $variation_id, $api );
+		if ( ! empty( $garment['error'] ) ) {
+			wp_send_json_error( array( 'message' => $this->to_public_error_message( $garment['error'] ) ) );
+		}
+		$garment_url = isset( $garment['url'] ) ? (string) $garment['url'] : $garment_url;
 		$session_id = $this->get_session_id();
 
 		$background_keys = Etryon_Settings::get_instance()->get_background_keys_for_generation();
