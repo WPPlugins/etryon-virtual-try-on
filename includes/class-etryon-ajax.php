@@ -419,6 +419,9 @@ class Etryon_Ajax {
 	 */
 	public function create_task() {
 		$this->verify_nonce();
+		if ( function_exists( 'set_time_limit' ) ) {
+			@set_time_limit( 240 );
+		}
 		$photo_url   = isset( $_POST['photo_url'] ) ? esc_url_raw( wp_unslash( $_POST['photo_url'] ) ) : '';
 		$product_id  = isset( $_POST['product_id'] ) ? absint( $_POST['product_id'] ) : 0;
 		$variation_id = isset( $_POST['variation_id'] ) ? absint( $_POST['variation_id'] ) : 0;
@@ -467,17 +470,31 @@ class Etryon_Ajax {
 		if ( $retention !== '-1' && is_numeric( $retention ) && (int) $retention > 0 ) {
 			$expires_at = gmdate( 'Y-m-d H:i:s', strtotime( '+' . (int) $retention . ' days' ) );
 		}
-		$wpdb->insert( $table, array(
-			'task_id'   => $task_id,
-			'session_id' => $session_id,
-			'product_id' => $product_id,
-			'variation_id' => $variation_id,
-			'status'    => 'pending',
-			'user_acknowledged' => 0,
-			'created_at' => current_time( 'mysql' ),
-			'expires_at' => $expires_at,
-		) );
-		$request_id = $wpdb->insert_id;
+		$existing_row_id = $wpdb->get_var(
+			$wpdb->prepare(
+				'SELECT id FROM %i WHERE task_id = %s LIMIT 1',
+				$table,
+				$task_id
+			)
+		);
+		if ( ! $existing_row_id ) {
+			$wpdb->insert(
+				$table,
+				array(
+					'task_id'           => $task_id,
+					'session_id'        => $session_id,
+					'product_id'        => $product_id,
+					'variation_id'      => $variation_id,
+					'status'            => 'pending',
+					'user_acknowledged' => 0,
+					'created_at'        => current_time( 'mysql' ),
+					'expires_at'        => $expires_at,
+				)
+			);
+			$request_id = $wpdb->insert_id;
+		} else {
+			$request_id = (int) $existing_row_id;
+		}
 		wp_send_json_success(
 			array(
 				'task_id'           => $task_id,

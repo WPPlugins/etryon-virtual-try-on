@@ -6,7 +6,7 @@ Requires at least: 6.2
 Tested up to: 7.0
 Requires PHP: 7.4
 Requires Plugins: woocommerce
-Stable tag: 1.0.13
+Stable tag: 1.0.14
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -122,6 +122,11 @@ By default, uninstalling the plugin **does not** delete its options or custom da
 9. Images & Storage: upload limits, retention, and uninstall guidance.
 
 == Changelog ==
+
+= 1.0.14 =
+* Longer create-task API timeout for OpenAI synchronous generation (reduces false "Something went wrong" errors).
+* Background prefetch failures no longer show an error banner before the shopper taps Try it on.
+* Idempotent retry reuses the same client request id when the server already finished generating.
 
 = 1.0.13 =
 * Product garment images are uploaded to Etryon storage from the WordPress server before generation, avoiding host WAF/captcha blocks when the API fetches wp-content URLs.

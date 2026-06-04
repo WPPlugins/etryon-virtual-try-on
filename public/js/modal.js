@@ -188,7 +188,7 @@
 		runPrefetchCreate();
 	}
 
-	function handlePrefetchCreateFailure(res, xhr) {
+	function handlePrefetchCreateFailure(res, xhr, silent) {
 		var msg = (window.etryonTryon && window.etryonTryon.strings && window.etryonTryon.strings.error) || 'Something went wrong.';
 		var keepPhoto = false;
 		if (res && res.data) {
@@ -198,15 +198,21 @@
 			if (res.data.keep_photo) {
 				keepPhoto = true;
 			}
+		} else if (xhr) {
+			var status = xhr.status || 0;
+			if (status === 502 || status === 503 || status === 504 || status === 0) {
+				msg = (window.etryonTryon && window.etryonTryon.strings && window.etryonTryon.strings.timeout) || msg;
+			}
 		}
 		prefetch.status = 'error';
 		prefetch.errorMessage = msg;
-		if (!keepPhoto) {
+		if (!keepPhoto && !silent) {
 			showNotice(msg);
 		}
 	}
 
-	function runPrefetchCreate() {
+	function runPrefetchCreate(options) {
+		options = options || {};
 		if (!currentPhotoUrl || !currentGarmentUrl) {
 			return;
 		}
@@ -217,10 +223,23 @@
 		if (prefetch.status === 'ready' && prefetch.photoUrl === photo && prefetch.taskId) {
 			return;
 		}
-		invalidatePrefetch();
-		prefetch.photoUrl = photo;
-		prefetch.clientRequestId = newClientRequestId();
-		prefetch.status = 'pending';
+		var keepRequestId = !!options.keepRequestId && prefetch.photoUrl === photo && prefetch.clientRequestId;
+		if (keepRequestId) {
+			if (prefetch.jqXHR && prefetch.jqXHR.abort) {
+				try {
+					prefetch.jqXHR.abort();
+				} catch (e) {}
+			}
+			prefetch.status = 'pending';
+			prefetch.errorMessage = null;
+			prefetch.taskId = null;
+			prefetch.jqXHR = null;
+		} else {
+			invalidatePrefetch();
+			prefetch.photoUrl = photo;
+			prefetch.clientRequestId = newClientRequestId();
+			prefetch.status = 'pending';
+		}
 		prefetch.jqXHR = $.post(window.etryonTryon.ajaxUrl, {
 			action: 'etryon_create_task',
 			nonce: window.etryonTryon.nonce,
@@ -242,14 +261,21 @@
 				prefetch.status = 'ready';
 				prefetch.errorMessage = null;
 			} else {
-				handlePrefetchCreateFailure(res, null);
+				handlePrefetchCreateFailure(res, null, true);
 			}
 		}).fail(function (xhr) {
 			if (prefetch.photoUrl !== photo) {
 				return;
 			}
 			var res = xhr && xhr.responseJSON ? xhr.responseJSON : null;
-			handlePrefetchCreateFailure(res, xhr);
+			handlePrefetchCreateFailure(res, xhr, true);
+			if (!options._isRetry) {
+				setTimeout(function () {
+					if (prefetch.photoUrl === photo && prefetch.status === 'error') {
+						runPrefetchCreate({ keepRequestId: true, _isRetry: true });
+					}
+				}, 4000);
+			}
 		}).always(function () {
 			if (prefetch.photoUrl === photo) {
 				prefetch.jqXHR = null;
@@ -1865,12 +1891,11 @@
 			return;
 		}
 		if (prefetch.photoUrl === photo && prefetch.status === 'error') {
-			invalidatePrefetch();
-			runPrefetchCreate();
+			runPrefetchCreate({ keepRequestId: true });
 		} else if (prefetch.photoUrl !== photo || prefetch.status === 'idle') {
 			runPrefetchCreate();
 		}
-		waitForPrefetchReady(photo, Date.now() + 120000, onTaskReady, function (msg) {
+		waitForPrefetchReady(photo, Date.now() + 200000, onTaskReady, function (msg) {
 			var keepPhoto = true;
 			onTaskError(msg, keepPhoto);
 		});
@@ -1887,6 +1912,29 @@
 				if (!res.success || !res.data) return;
 				var st = res.data.status;
 				if (st === 'succeeded') {
+					var resultUrl = res.data.result_url || '';
+					if (!resultUrl) {
+						count++;
+						if (count >= maxCount) {
+							finishProgress();
+							progressWrap.hide();
+							modal.removeClass('etryon-state-generating');
+							stopPixelLoader();
+							currentPhotoUrl = '';
+							previewWrap.empty();
+							updatePhotoState();
+							setHeaderIconMode('history');
+							uploadZone.show();
+							if (uploadHint && uploadHint.length) {
+								uploadHint.show();
+							}
+							updateStepIndicator(1);
+							showNotice(window.etryonTryon.strings && window.etryonTryon.strings.timeout);
+							return;
+						}
+						pollTimer = setTimeout(poll, interval);
+						return;
+					}
 					finishProgress();
 					progressWrap.hide();
 					modal.removeClass('etryon-state-generating');

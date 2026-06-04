@@ -208,7 +208,14 @@ class Etryon_Api {
 			'defer_billing'     => ! empty( $params['defer_billing'] ),
 		);
 
-		$response = $this->request( 'POST', 'v1/tasks', $body );
+		$create_timeout = (int) apply_filters( 'etryon_api_create_task_timeout_seconds', 180 );
+		if ( $create_timeout < 60 ) {
+			$create_timeout = 60;
+		}
+		if ( $create_timeout > 300 ) {
+			$create_timeout = 300;
+		}
+		$response = $this->request( 'POST', 'v1/tasks', $body, '', $create_timeout );
 		if ( ! in_array( $response['code'], array( 200, 201 ), true ) || empty( $response['body']['task_id'] ) ) {
 			$error_code = isset( $response['body']['error']['code'] ) ? (string) $response['body']['error']['code'] : '';
 			$error_msg  = isset( $response['body']['error']['message'] ) ? (string) $response['body']['error']['message'] : __( 'Failed to create try-on task.', 'etryon-virtual-try-on' );
@@ -353,11 +360,14 @@ class Etryon_Api {
 	 * @param array  $body   Optional JSON body for POST.
 	 * @return array{ code: int, body: array|null }
 	 */
-	protected function request( $method, $path, $body = array(), $key_override = '' ) {
+	protected function request( $method, $path, $body = array(), $key_override = '', $timeout_override = 0 ) {
 		$base = apply_filters( 'etryon_api_base_url', $this->base_url );
 		$url  = rtrim( $base, '/' ) . '/' . ltrim( $path, '/' );
 		$key  = $key_override !== '' ? (string) $key_override : $this->get_api_key();
-		$timeout_seconds = (int) apply_filters( 'etryon_api_timeout_seconds', 60 );
+		$timeout_seconds = (int) $timeout_override;
+		if ( $timeout_seconds < 10 ) {
+			$timeout_seconds = (int) apply_filters( 'etryon_api_timeout_seconds', 60 );
+		}
 		if ( $timeout_seconds < 10 ) {
 			$timeout_seconds = 10;
 		}
