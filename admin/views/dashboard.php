@@ -266,7 +266,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 			</div>
 		</div>
 
-		<div class="etryon-admin-modal" data-etryon-domain-modal hidden>
+		<div class="etryon-admin-modal" data-etryon-domain-modal <?php echo ! empty( $etryon_domain_modal_open ) ? '' : 'hidden'; ?>>
 			<div class="etryon-admin-modal__backdrop" data-etryon-domain-close></div>
 			<div class="etryon-admin-modal__dialog" role="dialog" aria-modal="true" aria-labelledby="etryon-admin-domain-title">
 				<div class="etryon-admin-modal__head">
@@ -274,6 +274,14 @@ if ( ! defined( 'ABSPATH' ) ) {
 					<button type="button" class="etryon-admin-modal__close" data-etryon-domain-close aria-label="<?php esc_attr_e( 'Close', 'etryon-virtual-try-on' ); ?>">×</button>
 				</div>
 				<div class="etryon-admin-modal__body">
+					<?php if ( ! empty( $domain_error ) ) : ?>
+						<div class="etryon-admin-alert etryon-admin-alert--warning" style="margin-bottom:14px;">
+							<div>
+								<p class="etryon-admin-alert__title"><?php esc_html_e( 'Domain binding failed', 'etryon-virtual-try-on' ); ?></p>
+								<p class="etryon-admin-alert__text"><?php echo esc_html( $domain_error ); ?></p>
+							</div>
+						</div>
+					<?php endif; ?>
 					<form method="post" action="">
 						<?php wp_nonce_field( 'etryon_admin_dashboard', 'etryon_admin_nonce' ); ?>
 						<input type="hidden" name="etryon_admin_action" value="save_domain" />
@@ -283,7 +291,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 								<?php $default_domain = (string) wp_parse_url( site_url(), PHP_URL_HOST ); ?>
 								<input class="etryon-admin-input" type="text" id="etryon_admin_domain" name="etryon_bound_domain" value="<?php echo esc_attr( (string) ( $bound_domain ? $bound_domain : $default_domain ) ); ?>" placeholder="<?php esc_attr_e( 'example.com', 'etryon-virtual-try-on' ); ?>" />
 								<p class="etryon-admin-field__hint"><?php esc_html_e( 'Leave blank to clear domain binding.', 'etryon-virtual-try-on' ); ?></p>
-								<p class="etryon-admin-field__hint"><?php esc_html_e( 'Domain binding helps prevent unauthorized API usage and improves account security.', 'etryon-virtual-try-on' ); ?></p>
+								<p class="etryon-admin-field__hint"><?php esc_html_e( 'This registers your domain on Etryon and restricts API usage to requests from this site.', 'etryon-virtual-try-on' ); ?></p>
 							</div>
 						</div>
 						<div class="etryon-admin-actions" style="margin-top:14px;">

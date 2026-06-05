@@ -60,6 +60,44 @@ class Etryon_Api {
 	}
 
 	/**
+	 * Normalize a domain or URL to a lowercase host without www.
+	 *
+	 * @param string $input Domain or URL.
+	 * @return string
+	 */
+	public static function normalize_domain_host( $input ) {
+		$input = trim( (string) $input );
+		if ( $input === '' ) {
+			return '';
+		}
+		$input = preg_replace( '#\s+#', '', $input );
+		if ( strpos( $input, '://' ) === false ) {
+			$input = 'https://' . $input;
+		}
+		$host = (string) wp_parse_url( $input, PHP_URL_HOST );
+		$host = strtolower( trim( $host ) );
+		$host = preg_replace( '#^www\.#', '', $host );
+		return $host;
+	}
+
+	/**
+	 * Whether a normalized host is allowed for domain binding.
+	 *
+	 * @param string $host Normalized host.
+	 * @return bool
+	 */
+	public static function is_valid_domain_host( $host ) {
+		$host = strtolower( trim( (string) $host ) );
+		if ( $host === '' || strlen( $host ) > 253 ) {
+			return false;
+		}
+		if ( $host === 'localhost' ) {
+			return true;
+		}
+		return (bool) preg_match( '/^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$/', $host );
+	}
+
+	/**
 	 * Get stored API key.
 	 *
 	 * @return string
@@ -342,25 +380,78 @@ class Etryon_Api {
 	}
 
 	/**
-	 * Get current site domain for etryon API (e.g. whitelist check). No trailing slash, host only.
+	 * Get current site domain for etryon API (whitelist check). Uses bound domain when set.
 	 *
 	 * @return string
 	 */
 	public function get_site_domain() {
-		$url = site_url();
-		$host = wp_parse_url( $url, PHP_URL_HOST );
-		return $host ? $host : '';
+		$bound = trim( (string) get_option( 'etryon_bound_domain', '' ) );
+		if ( $bound !== '' ) {
+			return self::normalize_domain_host( $bound );
+		}
+		$host = (string) wp_parse_url( site_url(), PHP_URL_HOST );
+		return self::normalize_domain_host( $host );
+	}
+
+	/**
+	 * Bind or clear the API key domain allowlist on Etryon.
+	 *
+	 * @param string $domain Normalized domain, or empty string to clear.
+	 * @return array{ ok: bool, error?: string, domain?: string|null }
+	 */
+	public function bind_domain( $domain ) {
+		$key = $this->get_api_key();
+		if ( empty( $key ) ) {
+			return array(
+				'ok'    => false,
+				'error' => __( 'API key is not set.', 'etryon-virtual-try-on' ),
+			);
+		}
+
+		$domain = self::normalize_domain_host( $domain );
+		if ( $domain !== '' && ! self::is_valid_domain_host( $domain ) ) {
+			return array(
+				'ok'    => false,
+				'error' => __( 'Invalid domain.', 'etryon-virtual-try-on' ),
+			);
+		}
+		$response = $this->request(
+			'POST',
+			'v1/bind_domain',
+			array( 'domain' => $domain ),
+			'',
+			0,
+			$domain
+		);
+
+		if ( 200 !== $response['code'] || empty( $response['body']['ok'] ) ) {
+			$error_msg = isset( $response['body']['error']['message'] )
+				? (string) $response['body']['error']['message']
+				: __( 'Failed to bind domain.', 'etryon-virtual-try-on' );
+			return array(
+				'ok'    => false,
+				'error' => $error_msg,
+			);
+		}
+
+		return array(
+			'ok'     => true,
+			'domain' => isset( $response['body']['domain'] ) ? $response['body']['domain'] : $domain,
+		);
 	}
 
 	/**
 	 * Make HTTP request with API key in header. Sends X-Site-Domain so etryon can validate against site whitelist.
 	 *
-	 * @param string $method GET or POST.
-	 * @param string $path   Path relative to base_url (no leading slash).
-	 * @param array  $body   Optional JSON body for POST.
+	 * @param string      $method GET or POST.
+	 * @param string      $path Path relative to base_url (no leading slash).
+	 * @param array       $body Optional JSON body for POST.
+	 * @param string      $key_override Optional API key override.
+	 * @param int         $timeout_override Optional timeout seconds.
+	 * @param string|null $site_domain_override Optional X-Site-Domain header override.
 	 * @return array{ code: int, body: array|null }
 	 */
-	protected function request( $method, $path, $body = array(), $key_override = '', $timeout_override = 0 ) {
+	protected function request( $method, $path, $body = array(), $key_override = '', $timeout_override = 0, $site_domain_override = null ) {
 		$base = apply_filters( 'etryon_api_base_url', $this->base_url );
 		$url  = rtrim( $base, '/' ) . '/' . ltrim( $path, '/' );
 		$key  = $key_override !== '' ? (string) $key_override : $this->get_api_key();
@@ -379,9 +470,11 @@ class Etryon_Api {
 			$max_retries = 4;
 		}
 		$headers = array(
-			'Authorization'   => 'Bearer ' . $key,
+			'Authorization'  => 'Bearer ' . $key,
 			'Content-Type'   => 'application/json',
-			'X-Site-Domain'  => $this->get_site_domain(),
+			'X-Site-Domain'  => null !== $site_domain_override
+				? self::normalize_domain_host( $site_domain_override )
+				: $this->get_site_domain(),
 			'X-Source'       => 'wordpress_plugin',
 		);
 		$args = array(

@@ -45,6 +45,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 					<?php endif; ?>
 					<form method="post" action="" style="margin-top:18px;">
 						<?php wp_nonce_field( 'etryon_wizard_save', 'etryon_wizard_nonce' ); ?>
+						<input type="hidden" name="etryon_wizard_submit" value="1" />
 						<div class="etryon-admin-fields">
 							<div class="etryon-admin-field">
 								<label class="etryon-admin-field__label" for="etryon_api_key"><?php esc_html_e( 'API Key', 'etryon-virtual-try-on' ); ?></label>
@@ -52,7 +53,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 							</div>
 						</div>
 						<div class="etryon-admin-actions" style="margin-top:20px;">
-							<button type="submit" name="etryon_wizard_submit" class="etryon-admin-btn etryon-admin-btn--primary"><?php esc_html_e( 'Save', 'etryon-virtual-try-on' ); ?></button>
+							<button type="submit" class="etryon-admin-btn etryon-admin-btn--primary"><?php esc_html_e( 'Save', 'etryon-virtual-try-on' ); ?></button>
 						</div>
 					</form>
 				</div>

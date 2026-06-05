@@ -214,7 +214,10 @@
         form.querySelector('button.etryon-admin-btn--primary') ||
         form.querySelector('input.button-primary') ||
         form.querySelector('button.button-primary');
-      if (primaryButton) setButtonLoading(primaryButton);
+      if (!primaryButton) return;
+      window.setTimeout(function () {
+        setButtonLoading(primaryButton);
+      }, 0);
     });
   });
 
