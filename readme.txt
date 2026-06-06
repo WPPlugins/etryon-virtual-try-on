@@ -6,7 +6,7 @@ Requires at least: 6.2
 Tested up to: 7.0
 Requires PHP: 7.4
 Requires Plugins: woocommerce
-Stable tag: 1.0.15
+Stable tag: 1.0.16
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -123,11 +123,14 @@ By default, uninstalling the plugin **does not** delete its options or custom da
 
 == Changelog ==
 
+= 1.0.16 =
+* Fixed Upgrade plan and Buy try-ons links on the admin dashboard.
+* Improved visibility of membership action buttons on the dashboard.
+
 = 1.0.15 =
-* Fix setup wizard API key save when the Save button loading state prevented form submission.
-* Domain binding now syncs to Etryon API key allowlists and sends the bound domain on all API requests.
-* Re-sync domain binding when changing the API key; show errors in the domain binding modal.
-* Reject invalid domain names before binding.
+* Fixed an issue that could prevent saving the API key during setup.
+* Improved domain binding in the admin dashboard.
+* Clearer error messages when domain binding fails.
 
 = 1.0.14 =
 * Longer create-task API timeout for OpenAI synchronous generation (reduces false "Something went wrong" errors).

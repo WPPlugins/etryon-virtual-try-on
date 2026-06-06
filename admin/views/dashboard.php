@@ -125,8 +125,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 								<span class="etryon-admin-btn-membership__value"><?php echo esc_html( $membership_display ); ?></span>
 							</div>
 						<?php endif; ?>
-						<a href="<?php echo esc_url( $app_url . '/dashboard/subscription' ); ?>" target="_blank" rel="noopener" class="etryon-admin-btn"><?php esc_html_e( 'Upgrade plan', 'etryon-virtual-try-on' ); ?></a>
-						<a href="<?php echo esc_url( $app_url . '/dashboard' ); ?>" target="_blank" rel="noopener" class="etryon-admin-btn"><?php esc_html_e( 'Buy try-ons', 'etryon-virtual-try-on' ); ?></a>
+						<a href="<?php echo esc_url( ETRYON_APP_SUBSCRIPTION_URL ); ?>" target="_blank" rel="noopener" class="etryon-admin-btn etryon-admin-btn--primary"><?php esc_html_e( 'Upgrade plan', 'etryon-virtual-try-on' ); ?></a>
+						<a href="<?php echo esc_url( ETRYON_APP_SUBSCRIPTION_URL ); ?>" target="_blank" rel="noopener" class="etryon-admin-btn etryon-admin-btn--primary"><?php esc_html_e( 'Buy try-ons', 'etryon-virtual-try-on' ); ?></a>
 					</div>
 				</div>
 			</section>
