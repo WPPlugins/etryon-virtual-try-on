@@ -22,6 +22,7 @@ class Etryon_DB {
 		$sql_generations = "CREATE TABLE {$prefix}etryon_generations (
 			id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
 			task_id VARCHAR(64) NOT NULL,
+			client_request_id VARCHAR(64) DEFAULT NULL,
 			session_id VARCHAR(64) NOT NULL,
 			product_id BIGINT UNSIGNED NOT NULL,
 			variation_id BIGINT UNSIGNED NOT NULL DEFAULT 0,
@@ -36,6 +37,7 @@ class Etryon_DB {
 			PRIMARY KEY (id),
 			UNIQUE KEY task_id (task_id),
 			KEY session_id (session_id),
+			KEY client_request_id (client_request_id),
 			KEY status (status),
 			KEY created_at (created_at),
 			KEY expires_at (expires_at)

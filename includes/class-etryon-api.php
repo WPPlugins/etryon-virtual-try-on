@@ -265,9 +265,16 @@ class Etryon_Api {
 			return array( 'error' => $error_msg );
 		}
 
+		$result_url = '';
+		if ( isset( $response['body']['result']['preview_url'] ) ) {
+			$result_url = (string) $response['body']['result']['preview_url'];
+		}
+
 		return array(
 			'task_id'           => (string) $response['body']['task_id'],
 			'client_request_id' => isset( $response['body']['client_request_id'] ) ? (string) $response['body']['client_request_id'] : $body['client_request_id'],
+			'status'            => isset( $response['body']['status'] ) ? (string) $response['body']['status'] : 'pending',
+			'result_url'        => $result_url,
 		);
 	}
 
@@ -340,6 +347,13 @@ class Etryon_Api {
 		$response = $this->request( 'GET', 'v1/tasks/' . rawurlencode( $task_id ) );
 		if ( 200 !== $response['code'] || empty( $response['body']['status'] ) ) {
 			$error_msg = isset( $response['body']['error']['message'] ) ? (string) $response['body']['error']['message'] : __( 'Failed to query task status.', 'etryon-virtual-try-on' );
+			if ( 404 === (int) $response['code'] || false !== stripos( $error_msg, 'not found' ) ) {
+				return array(
+					'status'        => 'pending',
+					'result_url'    => '',
+					'error_message' => '',
+				);
+			}
 			return array(
 				'status'        => 'failed',
 				'error_message' => $error_msg,

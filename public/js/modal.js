@@ -97,6 +97,231 @@
 	var addToCartPending = false;
 	var savedResultState = null;
 	var prefetchDebounceTimer = null;
+	var photoSetAt = 0;
+	var tryBtnTimer = null;
+	var backgroundPollTimer = null;
+	var garmentPrepare = { key: '', readyKey: '', jqXHR: null };
+	var tryBtnUiState = 'idle';
+
+	function tryBtnMinWaitMs() {
+		var n = window.etryonTryon && window.etryonTryon.tryBtnMinWaitMs;
+		return typeof n === 'number' && n > 0 ? n : 5000;
+	}
+
+	function tryBtnMaxWaitMs() {
+		var n = window.etryonTryon && window.etryonTryon.tryBtnMaxWaitMs;
+		return typeof n === 'number' && n > 0 ? n : 8000;
+	}
+
+	function clearTryBtnTimer() {
+		if (tryBtnTimer) {
+			clearInterval(tryBtnTimer);
+			tryBtnTimer = null;
+		}
+	}
+
+	function resetTryBtnTiming() {
+		photoSetAt = 0;
+		clearTryBtnTimer();
+		tryBtnUiState = 'idle';
+		updateTryGenerateButtonState();
+	}
+
+	function startTryBtnTiming() {
+		photoSetAt = Date.now();
+		clearTryBtnTimer();
+		updateTryGenerateButtonState();
+		tryBtnTimer = setInterval(updateTryGenerateButtonState, 250);
+		setTimeout(function () {
+			clearTryBtnTimer();
+			updateTryGenerateButtonState();
+		}, tryBtnMaxWaitMs() + 50);
+	}
+
+	function stopBackgroundTaskPoll() {
+		if (backgroundPollTimer) {
+			clearTimeout(backgroundPollTimer);
+			backgroundPollTimer = null;
+		}
+	}
+
+	function startBackgroundTaskPoll(taskId, photo) {
+		stopBackgroundTaskPoll();
+		if (!taskId || !photo) {
+			return;
+		}
+		var count = 0;
+		var maxCount = (window.etryonTryon && window.etryonTryon.pollMaxCount) || 180;
+		var interval = Math.min((window.etryonTryon && window.etryonTryon.pollInterval) || 800, 500);
+		function tick() {
+			backgroundPollTimer = null;
+			if (prefetch.photoUrl !== photo || prefetch.taskId !== taskId) {
+				return;
+			}
+			if (pollAborted) {
+				return;
+			}
+			if (hasReadyResult({ status: prefetch.taskStatus, result_url: prefetch.resultUrl })) {
+				return;
+			}
+			$.get(window.etryonTryon.ajaxUrl, {
+				action: 'etryon_task_status',
+				nonce: window.etryonTryon.nonce,
+				task_id: taskId
+			}).done(function (res) {
+				if (prefetch.photoUrl !== photo || prefetch.taskId !== taskId) {
+					return;
+				}
+				if (!res.success || !res.data) {
+					count++;
+					if (count < maxCount) {
+						backgroundPollTimer = setTimeout(tick, interval);
+					}
+					return;
+				}
+				prefetch.taskStatus = res.data.status || prefetch.taskStatus;
+				if (res.data.result_url) {
+					prefetch.resultUrl = res.data.result_url;
+				}
+				if (res.data.status === 'failed') {
+					prefetch.status = 'error';
+					prefetch.errorMessage = res.data.error_message || null;
+					updateTryGenerateButtonState();
+					return;
+				}
+				if (hasReadyResult(res.data)) {
+					updateTryGenerateButtonState();
+					return;
+				}
+				count++;
+				if (count < maxCount) {
+					backgroundPollTimer = setTimeout(tick, interval);
+				}
+			}).fail(function () {
+				count++;
+				if (count < maxCount) {
+					backgroundPollTimer = setTimeout(tick, interval);
+				}
+			});
+		}
+		backgroundPollTimer = setTimeout(tick, interval);
+	}
+
+	function preparingBaseLabel(s) {
+		return String(s.preparingTryOn || 'Preparing try-on').replace(/[\u2026.…]+$/g, '').trim();
+	}
+
+	function setGenerateBtnPreparingLabel(label, s) {
+		var base = preparingBaseLabel(s);
+		label.removeClass('etryon-generate-btn-label--ready').addClass('etryon-generate-btn-label--preparing');
+		label.empty();
+		var stage = $('<span class="etryon-tryon-preparing-stage"></span>');
+		var linePrimary = $('<span class="etryon-tryon-preparing-line etryon-tryon-preparing-line--primary"></span>');
+		var chars = base.split('');
+		var i;
+		for (i = 0; i < chars.length; i++) {
+			var ch = chars[i];
+			var charEl = $('<span class="etryon-tryon-preparing-char"></span>').text(ch === ' ' ? '\u00a0' : ch);
+			charEl.css('animation-delay', (i * 0.055) + 's');
+			linePrimary.append(charEl);
+		}
+		stage.append(linePrimary);
+		label.append(stage);
+	}
+
+	function setGenerateBtnReadyLabel(label, s) {
+		var text = s.generateNowBtn || 'Try it on now';
+		label.removeClass('etryon-generate-btn-label--preparing').addClass('etryon-generate-btn-label--ready');
+		label.empty();
+		var cta = $('<span class="etryon-tryon-ready-cta"></span>');
+		cta.append($('<span class="etryon-tryon-ready-cta-text"></span>').text(text));
+		cta.append($('<span class="etryon-tryon-ready-cta-arrow" aria-hidden="true"></span>').text('\u2192'));
+		label.append(cta);
+	}
+
+	function clearGenerateBtnPreparingLabel(label, text) {
+		label.removeClass('etryon-generate-btn-label--preparing etryon-generate-btn-label--ready');
+		label.text(text);
+		tryBtnUiState = 'idle';
+	}
+
+	function updateTryGenerateButtonState() {
+		if (!generateBtn || !generateBtn.length) {
+			return;
+		}
+		if (!currentPhotoUrl) {
+			generateBtn.prop('disabled', false).removeAttr('aria-busy').removeClass('etryon-generate-preparing etryon-generate-ready');
+			var idleLabel = generateBtn.find('.etryon-tryon-generate-btn-label');
+			var s0 = (window.etryonTryon && window.etryonTryon.strings) || {};
+			if (idleLabel.length && s0.generateNowBtn) {
+				clearGenerateBtnPreparingLabel(idleLabel, s0.generateNowBtn);
+			}
+			return;
+		}
+		var s = (window.etryonTryon && window.etryonTryon.strings) || {};
+		var elapsed = photoSetAt ? Date.now() - photoSetAt : 0;
+		var prefetchReady = prefetch.status === 'ready' && prefetch.taskId && prefetch.photoUrl === currentPhotoUrl;
+		var minWaitDone = elapsed >= tryBtnMinWaitMs();
+		var maxWaitDone = elapsed >= tryBtnMaxWaitMs();
+		var canTry = maxWaitDone || (minWaitDone && prefetchReady);
+		generateBtn.prop('disabled', !canTry);
+		generateBtn.attr('aria-busy', !canTry ? 'true' : 'false');
+		generateBtn.toggleClass('etryon-generate-preparing', !canTry);
+		generateBtn.toggleClass('etryon-generate-ready', canTry);
+		var label = generateBtn.find('.etryon-tryon-generate-btn-label');
+		if (label.length) {
+			var nextUi = canTry ? 'ready' : 'preparing';
+			if (nextUi !== tryBtnUiState) {
+				if (canTry) {
+					setGenerateBtnReadyLabel(label, s);
+				} else {
+					setGenerateBtnPreparingLabel(label, s);
+				}
+				tryBtnUiState = nextUi;
+			}
+		}
+	}
+
+	function garmentPrepareKey() {
+		ensureGarmentUrl();
+		return String(currentProductId || 0) + '|' + String(currentVariationId || 0) + '|' + String(currentGarmentUrl || '');
+	}
+
+	function scheduleGarmentPrepare() {
+		ensureGarmentUrl();
+		if (!currentProductId || !currentGarmentUrl) {
+			return;
+		}
+		var key = garmentPrepareKey();
+		if (garmentPrepare.readyKey === key) {
+			return;
+		}
+		if (garmentPrepare.key === key && garmentPrepare.jqXHR) {
+			return;
+		}
+		if (garmentPrepare.jqXHR && garmentPrepare.jqXHR.abort) {
+			try {
+				garmentPrepare.jqXHR.abort();
+			} catch (e) {}
+		}
+		garmentPrepare.key = key;
+		garmentPrepare.jqXHR = $.post(window.etryonTryon.ajaxUrl, {
+			action: 'etryon_prepare_garment',
+			nonce: window.etryonTryon.nonce,
+			product_id: currentProductId,
+			variation_id: currentVariationId || 0,
+			garment_url: currentGarmentUrl
+		}).done(function (res) {
+			if (garmentPrepare.key === key && res.success && res.data && res.data.url) {
+				garmentPrepare.readyKey = key;
+			}
+		}).always(function () {
+			if (garmentPrepare.key === key) {
+				garmentPrepare.jqXHR = null;
+			}
+		});
+	}
+
 	var prefetch = {
 		clientRequestId: null,
 		taskId: null,
@@ -122,6 +347,7 @@
 			clearTimeout(prefetchDebounceTimer);
 			prefetchDebounceTimer = null;
 		}
+		stopBackgroundTaskPoll();
 		if (prefetch.jqXHR && prefetch.jqXHR.abort) {
 			try {
 				prefetch.jqXHR.abort();
@@ -130,11 +356,66 @@
 		prefetch = {
 			clientRequestId: null,
 			taskId: null,
+			taskStatus: null,
+			resultUrl: null,
 			photoUrl: null,
 			status: 'idle',
 			errorMessage: null,
 			jqXHR: null
 		};
+	}
+
+	function applyPrefetchReadyFromServer(data) {
+		if (!data || !data.task_id) {
+			return false;
+		}
+		prefetch.taskId = data.task_id;
+		prefetch.taskStatus = data.status || 'pending';
+		prefetch.resultUrl = data.result_url || '';
+		if (data.client_request_id) {
+			prefetch.clientRequestId = data.client_request_id;
+		}
+		prefetch.status = 'ready';
+		prefetch.errorMessage = null;
+		updateTryGenerateButtonState();
+		if (!hasReadyResult(data)) {
+			startBackgroundTaskPoll(data.task_id, prefetch.photoUrl);
+		}
+		return true;
+	}
+
+	function hasReadyResult(data) {
+		return data && data.status === 'succeeded' && !!data.result_url;
+	}
+
+	function acknowledgeTask(taskId) {
+		if (!taskId) {
+			return;
+		}
+		$.post(window.etryonTryon.ajaxUrl, {
+			action: 'etryon_commit_task',
+			nonce: window.etryonTryon.nonce,
+			session_id: getSessionId(),
+			task_id: taskId
+		});
+	}
+
+	function prefetchPayloadForTask(taskId) {
+		return {
+			status: prefetch.taskStatus,
+			result_url: prefetch.resultUrl,
+			product_id: currentProductId,
+			variation_id: currentVariationId || 0
+		};
+	}
+
+	function pollOrShowResult(taskId, data, onError) {
+		if (hasReadyResult(data)) {
+			showTryonResult(data);
+			acknowledgeTask(taskId);
+			return;
+		}
+		startPolling(taskId, data, onError);
 	}
 
 	function ensureGarmentUrl() {
@@ -169,11 +450,9 @@
 		}
 		if (prefetchDebounceTimer) {
 			clearTimeout(prefetchDebounceTimer);
-		}
-		prefetchDebounceTimer = setTimeout(function () {
 			prefetchDebounceTimer = null;
-			runPrefetchCreate();
-		}, 150);
+		}
+		kickPrefetchIfReady();
 	}
 
 	function kickPrefetchIfReady() {
@@ -181,23 +460,57 @@
 		if (!currentPhotoUrl || !currentGarmentUrl) {
 			return;
 		}
+		if (prefetch.jqXHR) {
+			return;
+		}
 		if (prefetchDebounceTimer) {
 			clearTimeout(prefetchDebounceTimer);
 			prefetchDebounceTimer = null;
 		}
+		scheduleGarmentPrepare();
 		runPrefetchCreate();
 	}
 
-	function handlePrefetchCreateFailure(res, xhr, silent) {
+	function isPreflightBlockResponse(res) {
+		if (!res || !res.data) {
+			return false;
+		}
+		var code = res.data.code;
+		return code === 'daily_limit_reached' || code === 'insufficient_credits';
+	}
+
+	function checkTryonAllowed(callback) {
+		$.get(window.etryonTryon.ajaxUrl, {
+			action: 'etryon_check_tryon_allowed',
+			nonce: window.etryonTryon.nonce,
+			session_id: getSessionId()
+		}).done(function (res) {
+			if (res.success && res.data && res.data.allowed === false) {
+				callback(false, res.data.message || '', res.data.code || '');
+				return;
+			}
+			callback(true);
+		}).fail(function () {
+			callback(true);
+		});
+	}
+
+	function markTryonBlocked(msg) {
+		prefetch.status = 'error';
+		prefetch.errorMessage = msg;
+		prefetch._tryonBlocked = true;
+		showNotice(msg);
+		updateTryGenerateButtonState();
+	}
+
+	function handlePrefetchCreateFailure(res, xhr) {
 		var msg = (window.etryonTryon && window.etryonTryon.strings && window.etryonTryon.strings.error) || 'Something went wrong.';
-		var keepPhoto = false;
-		if (res && res.data) {
-			if (res.data.message) {
-				msg = res.data.message;
-			}
-			if (res.data.keep_photo) {
-				keepPhoto = true;
-			}
+		if (isPreflightBlockResponse(res)) {
+			markTryonBlocked(res.data.message || msg);
+			return;
+		}
+		if (res && res.data && res.data.message) {
+			msg = res.data.message;
 		} else if (xhr) {
 			var status = xhr.status || 0;
 			if (status === 502 || status === 503 || status === 504 || status === 0) {
@@ -206,9 +519,7 @@
 		}
 		prefetch.status = 'error';
 		prefetch.errorMessage = msg;
-		if (!keepPhoto && !silent) {
-			showNotice(msg);
-		}
+		showNotice(msg);
 	}
 
 	function runPrefetchCreate(options) {
@@ -217,29 +528,54 @@
 			return;
 		}
 		var photo = currentPhotoUrl;
-		if (prefetch.status === 'pending' && prefetch.photoUrl === photo) {
+		if (prefetch.jqXHR) {
+			return;
+		}
+		if (prefetch._creating) {
+			return;
+		}
+		if (prefetch._tryonBlocked && prefetch.photoUrl === photo) {
+			return;
+		}
+		if (prefetch.status === 'pending' && prefetch.photoUrl === photo && prefetch.jqXHR) {
 			return;
 		}
 		if (prefetch.status === 'ready' && prefetch.photoUrl === photo && prefetch.taskId) {
 			return;
 		}
-		var keepRequestId = !!options.keepRequestId && prefetch.photoUrl === photo && prefetch.clientRequestId;
-		if (keepRequestId) {
-			if (prefetch.jqXHR && prefetch.jqXHR.abort) {
-				try {
-					prefetch.jqXHR.abort();
-				} catch (e) {}
+		if (prefetch.photoUrl !== photo || prefetch.status === 'idle' || prefetch.status === 'error') {
+			if (prefetch.status === 'error' && prefetch.photoUrl === photo && options.keepRequestId && prefetch.clientRequestId) {
+				prefetch.status = 'pending';
+				prefetch.errorMessage = null;
+				prefetch.taskId = null;
+				prefetch.taskStatus = null;
+				prefetch.resultUrl = null;
+				prefetch._tryonBlocked = false;
+			} else {
+				prefetch.photoUrl = photo;
+				prefetch.clientRequestId = newClientRequestId();
+				prefetch.status = 'pending';
+				prefetch._tryonBlocked = false;
 			}
-			prefetch.status = 'pending';
-			prefetch.errorMessage = null;
-			prefetch.taskId = null;
-			prefetch.jqXHR = null;
-		} else {
-			invalidatePrefetch();
-			prefetch.photoUrl = photo;
-			prefetch.clientRequestId = newClientRequestId();
-			prefetch.status = 'pending';
 		}
+		checkTryonAllowed(function (allowed, blockMsg) {
+			if (prefetch.photoUrl !== photo) {
+				return;
+			}
+			if (!allowed) {
+				markTryonBlocked(blockMsg || ((window.etryonTryon && window.etryonTryon.strings && window.etryonTryon.strings.error) || 'Something went wrong.'));
+				return;
+			}
+			startPrefetchCreateRequest(options, photo);
+		});
+	}
+
+	function startPrefetchCreateRequest(options, photo) {
+		options = options || {};
+		if (prefetch.jqXHR || prefetch._creating) {
+			return;
+		}
+		prefetch._creating = true;
 		prefetch.jqXHR = $.post(window.etryonTryon.ajaxUrl, {
 			action: 'etryon_create_task',
 			nonce: window.etryonTryon.nonce,
@@ -249,37 +585,40 @@
 			variation_id: currentVariationId,
 			garment_url: currentGarmentUrl,
 			client_request_id: prefetch.clientRequestId
-		}).done(function (res) {
+		});
+		prefetch.jqXHR.done(function (res) {
 			if (prefetch.photoUrl !== photo) {
 				return;
 			}
-			if (res.success && res.data && res.data.task_id) {
+			if (res.success && res.data) {
 				if (res.data.session_id) {
 					setSessionId(res.data.session_id);
 				}
-				prefetch.taskId = res.data.task_id;
-				prefetch.status = 'ready';
-				prefetch.errorMessage = null;
-			} else {
-				handlePrefetchCreateFailure(res, null, true);
+				if (res.data.task_id) {
+					applyPrefetchReadyFromServer(res.data);
+					return;
+				}
 			}
+			handlePrefetchCreateFailure(res, null);
 		}).fail(function (xhr) {
 			if (prefetch.photoUrl !== photo) {
 				return;
 			}
 			var res = xhr && xhr.responseJSON ? xhr.responseJSON : null;
-			handlePrefetchCreateFailure(res, xhr, true);
-			if (!options._isRetry) {
+			handlePrefetchCreateFailure(res, xhr);
+			if (!options._isRetry && !isPreflightBlockResponse(res)) {
 				setTimeout(function () {
-					if (prefetch.photoUrl === photo && prefetch.status === 'error') {
+					if (prefetch.photoUrl === photo && prefetch.status === 'error' && !prefetch._tryonBlocked) {
 						runPrefetchCreate({ keepRequestId: true, _isRetry: true });
 					}
-				}, 4000);
+				}, 3000);
 			}
 		}).always(function () {
+			prefetch._creating = false;
 			if (prefetch.photoUrl === photo) {
 				prefetch.jqXHR = null;
 			}
+			updateTryGenerateButtonState();
 		});
 	}
 
@@ -311,25 +650,51 @@
 		startFakeProgress();
 	}
 
-	function commitTaskThenPoll(taskId, onError) {
-		$.post(window.etryonTryon.ajaxUrl, {
-			action: 'etryon_commit_task',
-			nonce: window.etryonTryon.nonce,
-			session_id: getSessionId(),
-			task_id: taskId,
-			client_request_id: prefetch.clientRequestId || ''
-		}).done(function (res) {
-			if (res.success) {
-				startPolling(taskId);
-			} else if (typeof onError === 'function') {
-				onError(res.data && res.data.message ? res.data.message : null);
-			}
-		}).fail(function (xhr) {
-			var res = xhr && xhr.responseJSON ? xhr.responseJSON : null;
-			if (typeof onError === 'function') {
-				onError(res && res.data && res.data.message ? res.data.message : null);
-			}
-		});
+	function showTryonResult(data) {
+		finishProgress();
+		progressWrap.hide();
+		modal.removeClass('etryon-state-generating');
+		stopPixelLoader();
+		setHeaderIconMode('history');
+		var resultUrl = (data && data.result_url) || '';
+		resultImg.attr('src', resultUrl);
+		var avatarResult = modal.find('.etryon-tryon-result-product-avatar-img');
+		if (avatarResult.length && currentGarmentUrl) {
+			avatarResult.attr('src', currentGarmentUrl);
+		}
+		persistResultState(resultUrl, (data && data.variation_id) || currentVariationId || 0);
+		resetAddToCartState();
+		showResultHeader();
+		resultWrap.show();
+		updateStepIndicator(2);
+		addToCartBtn.data('product_id', data && data.product_id).data('variation_id', (data && data.variation_id) || 0);
+	}
+
+	function waitForPrefetchReady(photo, deadline, onReady, onError) {
+		if (prefetch.photoUrl === photo && prefetch.status === 'ready' && prefetch.taskId) {
+			onReady(prefetch.taskId, prefetchPayloadForTask(prefetch.taskId));
+			return;
+		}
+		if (prefetch.photoUrl === photo && prefetch.status === 'error') {
+			onError(prefetch.errorMessage);
+			return;
+		}
+		if (Date.now() > deadline) {
+			onError((window.etryonTryon && window.etryonTryon.strings && window.etryonTryon.strings.timeout) || 'Timed out.');
+			return;
+		}
+		if (prefetch.photoUrl === photo && prefetch.jqXHR) {
+			prefetch.jqXHR.always(function () {
+				if (prefetch.photoUrl !== photo) {
+					return;
+				}
+				waitForPrefetchReady(photo, deadline, onReady, onError);
+			});
+			return;
+		}
+		setTimeout(function () {
+			waitForPrefetchReady(photo, deadline, onReady, onError);
+		}, 300);
 	}
 
 	function exitGeneratingUIAfterError(keepPhoto) {
@@ -354,24 +719,6 @@
 			updateStepIndicator(1);
 			setHeaderIconMode('history');
 		}
-	}
-
-	function waitForPrefetchReady(photo, deadline, onReady, onError) {
-		if (prefetch.photoUrl === photo && prefetch.status === 'ready' && prefetch.taskId) {
-			onReady(prefetch.taskId);
-			return;
-		}
-		if (prefetch.photoUrl === photo && prefetch.status === 'error') {
-			onError(prefetch.errorMessage);
-			return;
-		}
-		if (Date.now() > deadline) {
-			onError((window.etryonTryon && window.etryonTryon.strings && window.etryonTryon.strings.timeout) || 'Timed out.');
-			return;
-		}
-		setTimeout(function () {
-			waitForPrefetchReady(photo, deadline, onReady, onError);
-		}, 200);
 	}
 
 	function stopPixelLoader() {
@@ -546,7 +893,12 @@
 
 	function setSessionId(sid) {
 		sessionId = sid;
-		if (typeof localStorage !== 'undefined') localStorage.setItem('etryon_session', sid);
+		if (typeof localStorage !== 'undefined') {
+			localStorage.setItem('etryon_session', sid);
+		}
+		if (sid && typeof document !== 'undefined') {
+			document.cookie = 'etryon_session=' + encodeURIComponent(sid) + '; path=/; max-age=' + (86400 * 30) + '; SameSite=Lax';
+		}
 	}
 
 	function showNotice(message, type) {
@@ -751,9 +1103,11 @@
 		setHeaderIconMode(hasPhoto ? 'back' : 'history');
 		if (hasPhoto) {
 			updateGenerateBtnGarmentPreview();
+			startTryBtnTiming();
 			schedulePrefetch();
 		} else {
 			invalidatePrefetch();
+			resetTryBtnTiming();
 		}
 	}
 
@@ -1369,32 +1723,26 @@
 	function startFakeProgress() {
 		resetProgress();
 		if (!progressBarInner || !progressBarInner.length) return;
+		var startTime = Date.now();
+		var targetMs = (window.etryonTryon && window.etryonTryon.progressTo95Ms) || 45000;
+		var targetPct = 95;
 		updateProgressStageText();
 		updateProgressMeta();
 		progressTimer = setInterval(function () {
-			if (progressValue >= 95) return;
-			var delta;
-			var maxTarget;
-			if (progressValue < 60) {
-				delta = 1.0 + Math.random() * 1.8;
-				maxTarget = 60;
-			} else if (progressValue < 85) {
-				delta = 0.4 + Math.random() * 0.8;
-				maxTarget = 85;
-			} else {
-				delta = 0.12 + Math.random() * 0.28;
-				maxTarget = 95;
+			if (progressValue >= targetPct) {
+				return;
 			}
-			var nextValue = progressValue + delta;
-			if (progressValue < 60) {
-				progressValue = Math.min(maxTarget, nextValue);
-			} else {
-				progressValue = Math.min(maxTarget, nextValue);
+			var elapsed = Date.now() - startTime;
+			var t = Math.min(1, elapsed / targetMs);
+			var eased = 1 - Math.pow(1 - t, 1.65);
+			var next = eased * targetPct + Math.random() * 0.4;
+			if (next > progressValue) {
+				progressValue = Math.min(targetPct, next);
+				progressBarInner.css('width', progressValue + '%');
+				updateProgressStageText();
+				updateProgressMeta();
 			}
-			progressBarInner.css('width', progressValue + '%');
-			updateProgressStageText();
-			updateProgressMeta();
-		}, 1200);
+		}, 350);
 	}
 
 	function finishProgress() {
@@ -1640,7 +1988,6 @@
 					currentPhotoUrl = url;
 					setPreviewWithChangeButton(url);
 					updatePhotoState();
-					kickPrefetchIfReady();
 				});
 				grid.append(el);
 			});
@@ -1726,21 +2073,23 @@
 			contentType: false
 		}).then(function (res) {
 			return new Promise(function (resolve, reject) {
-				withMinSpinner(function () {
-					hideUploadOverlay();
-					if (res.success && res.data && res.data.url) {
-						if (res.data.session_id) setSessionId(res.data.session_id);
+				if (res.success && res.data && res.data.url) {
+					if (res.data.session_id) setSessionId(res.data.session_id);
+					withMinSpinner(function () {
 						currentPhotoUrl = res.data.url;
 						setPreviewWithChangeButton(res.data.url);
 						updatePhotoState();
-						kickPrefetchIfReady();
+						hideUploadOverlay();
 						resolve(res);
-					} else {
+					});
+				} else {
+					withMinSpinner(function () {
+						hideUploadOverlay();
 						previewWrap.empty();
 						showNotice(res.data && res.data.message ? res.data.message : 'Upload failed.');
 						reject(new Error('upload_failed'));
-					}
-				});
+					});
+				}
 			});
 		}).catch(function (xhr) {
 			var msg = 'Upload failed.';
@@ -1853,14 +2202,10 @@
 		});
 	}
 
-	function beginTryonWithTaskId(taskId) {
-		commitTaskThenPoll(taskId, function (msg) {
-			exitGeneratingUIAfterError(true);
-			showNotice(msg || ((window.etryonTryon && window.etryonTryon.strings && window.etryonTryon.strings.error) || 'Something went wrong.'));
-		});
-	}
-
 	function createTask() {
+		if (generateBtn && generateBtn.length && generateBtn.prop('disabled')) {
+			return;
+		}
 		var s = (window.etryonTryon && window.etryonTryon.strings) || {};
 		if (!currentPhotoUrl) {
 			showNotice(s.uploadHint || 'Please upload a photo first.');
@@ -1871,40 +2216,77 @@
 			return;
 		}
 		var photo = currentPhotoUrl;
-		pollAborted = false;
-		enterGeneratingUI();
-
-		function onTaskReady(taskId) {
-			beginTryonWithTaskId(taskId);
+		if (prefetch.photoUrl === photo && prefetch.status === 'error') {
+			showNotice(prefetch.errorMessage || s.error || 'Something went wrong.');
+			return;
 		}
+		if (prefetch.photoUrl === photo && prefetch.status === 'ready' && prefetch.taskId) {
+			beginCreateTaskFlow(photo);
+			return;
+		}
+		if (prefetch.photoUrl === photo && (prefetch.jqXHR || prefetch._creating)) {
+			beginCreateTaskFlow(photo);
+			return;
+		}
+		checkTryonAllowed(function (allowed, blockMsg) {
+			if (!allowed) {
+				markTryonBlocked(blockMsg || s.error || 'Something went wrong.');
+				return;
+			}
+			beginCreateTaskFlow(photo);
+		});
+	}
+
+	function beginCreateTaskFlow(photo) {
+		var s = (window.etryonTryon && window.etryonTryon.strings) || {};
+		pollAborted = false;
+		stopBackgroundTaskPoll();
+		var taskDispatched = false;
+		enterGeneratingUI();
 
 		function onTaskError(msg, keepPhoto) {
 			exitGeneratingUIAfterError(!!keepPhoto);
 			showNotice(msg || s.error || 'Something went wrong.');
-			if (keepPhoto) {
+			if (keepPhoto && !prefetch._tryonBlocked) {
 				runPrefetchCreate();
 			}
 		}
 
-		if (prefetch.photoUrl === photo && prefetch.status === 'ready' && prefetch.taskId) {
-			onTaskReady(prefetch.taskId);
-			return;
+		function onTaskReady(taskId, data) {
+			if (taskDispatched) {
+				return;
+			}
+			taskDispatched = true;
+			pollOrShowResult(taskId, data || prefetchPayloadForTask(taskId), function (msg) {
+				onTaskError(msg, true);
+			});
 		}
-		if (prefetch.photoUrl === photo && prefetch.status === 'error') {
-			runPrefetchCreate({ keepRequestId: true });
-		} else if (prefetch.photoUrl !== photo || prefetch.status === 'idle') {
-			runPrefetchCreate();
+
+		if (!prefetch.taskId) {
+			if (!(prefetch.status === 'pending' && prefetch.photoUrl === photo && prefetch.jqXHR)) {
+				runPrefetchCreate({
+					keepRequestId: prefetch.photoUrl === photo && !!prefetch.clientRequestId
+				});
+			}
 		}
-		waitForPrefetchReady(photo, Date.now() + 200000, onTaskReady, function (msg) {
-			var keepPhoto = true;
-			onTaskError(msg, keepPhoto);
+
+		waitForPrefetchReady(photo, Date.now() + 180000, onTaskReady, function (msg) {
+			onTaskError(msg, true);
 		});
 	}
 
-	function startPolling(taskId) {
+	function startPolling(taskId, initialData, onError) {
+		if (initialData && initialData.status === 'succeeded' && initialData.result_url) {
+			showTryonResult(initialData);
+			acknowledgeTask(taskId);
+			return;
+		}
 		var count = 0;
+		var urlWaitCount = 0;
+		var maxUrlWait = 60;
 		var maxCount = (window.etryonTryon && window.etryonTryon.pollMaxCount) || 180;
-		var interval = (window.etryonTryon && window.etryonTryon.pollInterval) || 2500;
+		var interval = (window.etryonTryon && window.etryonTryon.pollInterval) || 800;
+		var pendingUrlInterval = Math.min(interval, 300);
 		function poll() {
 			if (pollAborted) return;
 			$.get(window.etryonTryon.ajaxUrl, { action: 'etryon_task_status', nonce: window.etryonTryon.nonce, task_id: taskId }).done(function (res) {
@@ -1914,44 +2296,20 @@
 				if (st === 'succeeded') {
 					var resultUrl = res.data.result_url || '';
 					if (!resultUrl) {
-						count++;
-						if (count >= maxCount) {
+						urlWaitCount++;
+						if (urlWaitCount >= maxUrlWait) {
 							finishProgress();
 							progressWrap.hide();
 							modal.removeClass('etryon-state-generating');
 							stopPixelLoader();
-							currentPhotoUrl = '';
-							previewWrap.empty();
-							updatePhotoState();
-							setHeaderIconMode('history');
-							uploadZone.show();
-							if (uploadHint && uploadHint.length) {
-								uploadHint.show();
-							}
-							updateStepIndicator(1);
-							showNotice(window.etryonTryon.strings && window.etryonTryon.strings.timeout);
+							showNotice((window.etryonTryon && window.etryonTryon.strings && window.etryonTryon.strings.error) || 'Something went wrong.');
 							return;
 						}
-						pollTimer = setTimeout(poll, interval);
+						pollTimer = setTimeout(poll, pendingUrlInterval);
 						return;
 					}
-					finishProgress();
-					progressWrap.hide();
-					modal.removeClass('etryon-state-generating');
-					stopPixelLoader();
-					setHeaderIconMode('history');
-					var resultUrl = res.data.result_url || '';
-					resultImg.attr('src', resultUrl);
-					var avatarResult = modal.find('.etryon-tryon-result-product-avatar-img');
-					if (avatarResult.length && currentGarmentUrl) {
-						avatarResult.attr('src', currentGarmentUrl);
-					}
-					persistResultState(resultUrl, res.data.variation_id || currentVariationId || 0);
-					resetAddToCartState();
-					showResultHeader();
-					resultWrap.show();
-					updateStepIndicator(2);
-					addToCartBtn.data('product_id', res.data.product_id).data('variation_id', res.data.variation_id || 0);
+					showTryonResult(res.data);
+					acknowledgeTask(taskId);
 					return;
 				}
 				if (st === 'failed') {
@@ -1977,22 +2335,27 @@
 					progressWrap.hide();
 					modal.removeClass('etryon-state-generating');
 					stopPixelLoader();
-					currentPhotoUrl = '';
-					previewWrap.empty();
-					updatePhotoState();
-					setHeaderIconMode('history');
-					uploadZone.show();
-					if (uploadHint && uploadHint.length) {
-						uploadHint.show();
+					var timeoutMsg = (window.etryonTryon && window.etryonTryon.strings && window.etryonTryon.strings.timeout) || 'Timed out.';
+					if (typeof onError === 'function') {
+						onError(timeoutMsg);
+					} else {
+						currentPhotoUrl = '';
+						previewWrap.empty();
+						updatePhotoState();
+						setHeaderIconMode('history');
+						uploadZone.show();
+						if (uploadHint && uploadHint.length) {
+							uploadHint.show();
+						}
+						updateStepIndicator(1);
+						showNotice(timeoutMsg);
 					}
-					updateStepIndicator(1);
-					showNotice(window.etryonTryon.strings && window.etryonTryon.strings.timeout);
 					return;
 				}
 				pollTimer = setTimeout(poll, interval);
 			});
 		}
-		pollTimer = setTimeout(poll, interval);
+		poll();
 	}
 
 	function doAddToCart() {
@@ -2127,6 +2490,7 @@
 			} else if (currentPhotoUrl && !prevGarment && currentGarmentUrl) {
 				kickPrefetchIfReady();
 			}
+			garmentPrepare.readyKey = '';
 			updateProductCard();
 			updateAddToCartLabelWithPrice();
 			applyThemePrimaryStyles();

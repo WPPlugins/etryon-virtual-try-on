@@ -99,6 +99,35 @@ class Etryon_Settings {
 		return $this->sanitize_background_vip_keys( $raw );
 	}
 
+	/**
+	 * Pick one saved background key for task generation without remote API calls.
+	 *
+	 * @return string
+	 */
+	public function pick_background_key_for_generation() {
+		$raw  = get_option( 'etryon_vip_background_keys', null );
+		$keys = array();
+		if ( is_array( $raw ) ) {
+			foreach ( $raw as $value ) {
+				$value = trim( (string) $value );
+				if ( '' !== $value ) {
+					$keys[] = $this->map_legacy_background_key( $value );
+				}
+			}
+		} elseif ( is_string( $raw ) && '' !== trim( $raw ) ) {
+			$keys[] = $this->map_legacy_background_key( trim( $raw ) );
+		}
+		if ( empty( $keys ) ) {
+			$legacy = trim( (string) get_option( 'etryon_background', 'keep' ) );
+			return $this->map_legacy_background_key( '' !== $legacy ? $legacy : 'keep' );
+		}
+		$keys = array_values( array_unique( $keys ) );
+		if ( 1 === count( $keys ) ) {
+			return $keys[0];
+		}
+		return $keys[ array_rand( $keys ) ];
+	}
+
 	public function sanitize_beauty_enabled( $value ) {
 		return $this->sanitize_toggle( $value );
 	}
@@ -362,7 +391,7 @@ class Etryon_Settings {
 		register_setting( 'etryon_storage', 'etryon_recent_uploads_enabled', array( 'default' => '1', 'sanitize_callback' => array( $this, 'sanitize_toggle' ) ) );
 		register_setting( 'etryon_storage', 'etryon_upload_retention_days', array( 'default' => '14', 'sanitize_callback' => 'sanitize_text_field' ) );
 		register_setting( 'etryon_storage', 'etryon_generated_retention_days', array( 'default' => '7', 'sanitize_callback' => 'sanitize_text_field' ) );
-		register_setting( 'etryon_options', 'etryon_poll_interval_ms', array( 'default' => 2500, 'sanitize_callback' => 'absint' ) );
+		register_setting( 'etryon_options', 'etryon_poll_interval_ms', array( 'default' => 800, 'sanitize_callback' => 'absint' ) );
 		register_setting( 'etryon_options', 'etryon_poll_max_count', array( 'default' => 180, 'sanitize_callback' => 'absint' ) );
 	}
 

@@ -92,6 +92,7 @@ class Etryon_Frontend {
 				'capturePhotoBtn' => $this->get_text( 'etryon_text_capture_photo_btn', __( 'Capture', 'etryon-virtual-try-on' ) ),
 				'recentPhotoBtn' => $this->get_text( 'etryon_text_recent_photo_btn', __( 'Use Recent Photo', 'etryon-virtual-try-on' ) ),
 				'generateNowBtn' => $this->get_text( 'etryon_text_generate_now_btn', __( 'Try it on now', 'etryon-virtual-try-on' ) ),
+				'preparingTryOn' => $this->get_text( 'etryon_text_preparing_tryon', __( 'Preparing try-on', 'etryon-virtual-try-on' ) ),
 				'generatingHint' => $this->get_text( 'etryon_text_generating_hint', __( 'Usually 20–40 sec — your new look is on the way!', 'etryon-virtual-try-on' ) ),
 				'changePhoto' => $this->get_text( 'etryon_text_change_photo', __( 'Change photo', 'etryon-virtual-try-on' ) ),
 				'generating' => $this->get_text( 'etryon_text_generating', __( 'Generating…', 'etryon-virtual-try-on' ) ),
@@ -148,8 +149,11 @@ class Etryon_Frontend {
 				'tryonBtnRadius' => '' !== trim( (string) get_option( 'etryon_style_tryon_btn_radius', '' ) ),
 			),
 			'cartUrl'    => wc_get_cart_url(),
-			'pollInterval' => (int) get_option( 'etryon_poll_interval_ms', 2500 ),
+			'pollInterval' => (int) get_option( 'etryon_poll_interval_ms', 800 ),
 			'pollMaxCount' => (int) get_option( 'etryon_poll_max_count', 180 ),
+			'tryBtnMinWaitMs' => 5000,
+			'tryBtnMaxWaitMs' => 8000,
+			'progressTo95Ms'  => 45000,
 		) );
 		wp_add_inline_script( 'etryon-tryon-modal', $this->get_tryon_theme_sync_inline_js(), 'before' );
 	}

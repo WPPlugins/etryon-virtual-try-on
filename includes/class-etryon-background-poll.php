@@ -13,7 +13,12 @@ if ( ! defined( 'ABSPATH' ) ) {
 class Etryon_Background_Poll {
 
 	private static $instance = null;
+
+	/** @var array<string, true> */
+	private static $poll_queue = array();
+
 	const ACTION = 'etryon_background_poll';
+	const ACTION_DOWNLOAD = 'etryon_download_result';
 
 	public static function get_instance() {
 		if ( null === self::$instance ) {
@@ -24,18 +29,37 @@ class Etryon_Background_Poll {
 
 	private function __construct() {
 		add_action( self::ACTION, array( __CLASS__, 'poll_once' ) );
+		add_action( self::ACTION_DOWNLOAD, array( __CLASS__, 'download_result_once' ), 10, 2 );
 	}
 
 	/**
-	 * Schedule a single event to run poll once (and reschedule if still pending).
+	 * Queue poll scheduling for shutdown so create_task responses are not delayed by wp-cron spawn.
 	 */
 	public static function schedule_poll( $task_id ) {
-		if ( ! $task_id ) {
+		$task_id = (string) $task_id;
+		if ( '' === $task_id ) {
 			return;
 		}
-		$interval = (int) get_option( 'etryon_poll_interval_ms', 2500 );
-		$interval = max( 1000, $interval );
-		wp_schedule_single_event( time() + ( $interval / 1000 ), self::ACTION, array( $task_id ) );
+		self::$poll_queue[ $task_id ] = true;
+		if ( ! has_action( 'shutdown', array( __CLASS__, 'flush_poll_schedule' ) ) ) {
+			add_action( 'shutdown', array( __CLASS__, 'flush_poll_schedule' ), 9999 );
+		}
+	}
+
+	/**
+	 * Flush queued poll schedules after the main request handler finishes.
+	 */
+	public static function flush_poll_schedule() {
+		if ( empty( self::$poll_queue ) ) {
+			return;
+		}
+		$interval = (int) get_option( 'etryon_poll_interval_ms', 800 );
+		$interval = max( 500, $interval );
+		$delay    = max( 1, (int) round( $interval / 1000 ) );
+		foreach ( array_keys( self::$poll_queue ) as $task_id ) {
+			wp_schedule_single_event( time() + $delay, self::ACTION, array( $task_id ) );
+		}
+		self::$poll_queue = array();
 	}
 
 	/**
@@ -81,21 +105,83 @@ class Etryon_Background_Poll {
 	 * @param string               $task_id Task id.
 	 * @param array<string, mixed> $res     API task status payload.
 	 */
+	public static function mark_succeeded_with_preview( $task_id, $remote_url, $schedule_local_download = true ) {
+		if ( ! $task_id || ! $remote_url ) {
+			return;
+		}
+		global $wpdb;
+		$table = Etryon_DB::table_generations();
+		$retention  = get_option( 'etryon_generated_retention_days', '7' );
+		$expires_at = null;
+		if ( $retention !== '-1' && is_numeric( $retention ) && (int) $retention > 0 ) {
+			$expires_at = gmdate( 'Y-m-d H:i:s', strtotime( '+' . (int) $retention . ' days' ) );
+		}
+		$wpdb->update(
+			$table,
+			array(
+				'status'           => 'succeeded',
+				'result_image_url' => $remote_url,
+				'completed_at'     => current_time( 'mysql' ),
+				'expires_at'       => $expires_at,
+			),
+			array( 'task_id' => $task_id )
+		);
+		if ( $schedule_local_download ) {
+			self::schedule_local_download( $task_id, $remote_url );
+		}
+	}
+
+	public static function schedule_local_download( $task_id, $remote_url ) {
+		if ( ! $task_id || ! $remote_url ) {
+			return;
+		}
+		if ( ! wp_next_scheduled( self::ACTION_DOWNLOAD, array( $task_id, $remote_url ) ) ) {
+			wp_schedule_single_event( time(), self::ACTION_DOWNLOAD, array( $task_id, $remote_url ) );
+		}
+	}
+
+	public static function download_result_once( $task_id, $remote_url ) {
+		if ( ! $task_id || ! $remote_url ) {
+			return;
+		}
+		global $wpdb;
+		$table = Etryon_DB::table_generations();
+		$row   = $wpdb->get_row(
+			$wpdb->prepare(
+				'SELECT result_image_path FROM %i WHERE task_id = %s LIMIT 1',
+				$table,
+				$task_id
+			),
+			ARRAY_A
+		);
+		if ( ! $row || ! empty( $row['result_image_path'] ) ) {
+			return;
+		}
+		$res = array(
+			'status'     => 'succeeded',
+			'result_url' => $remote_url,
+		);
+		self::apply_terminal_status( $task_id, $res );
+	}
+
 	public static function sync_task_from_api_status( $task_id, $res ) {
 		if ( ! $task_id || ! is_array( $res ) ) {
 			return;
 		}
 		$status = isset( $res['status'] ) ? (string) $res['status'] : 'pending';
-		if ( ! in_array( $status, array( 'succeeded', 'failed' ), true ) ) {
+		if ( 'succeeded' === $status && ! empty( $res['result_url'] ) ) {
+			self::mark_succeeded_with_preview( $task_id, (string) $res['result_url'], true );
 			return;
 		}
-		global $wpdb;
-		$table = Etryon_DB::table_generations();
-		$row   = $wpdb->get_row( $wpdb->prepare( 'SELECT status FROM %i WHERE task_id = %s', $table, $task_id ), ARRAY_A );
-		if ( ! $row || 'pending' !== $row['status'] ) {
-			return;
+		if ( 'failed' === $status ) {
+			global $wpdb;
+			$table = Etryon_DB::table_generations();
+			$row   = $wpdb->get_row( $wpdb->prepare( 'SELECT status FROM %i WHERE task_id = %s', $table, $task_id ), ARRAY_A );
+			if ( ! $row || 'pending' !== $row['status'] ) {
+				return;
+			}
+			self::apply_terminal_status( $task_id, $res );
 		}
-		self::apply_terminal_status( $task_id, $res );
 	}
 
 	/**

@@ -15,6 +15,12 @@ class Etryon_Ajax {
 
 	private static $instance = null;
 
+	/** @var array<string, mixed> */
+	private $last_create_status_payload = array();
+
+	/** @var array<int, array<string, mixed>> */
+	private static $create_persist_queue = array();
+
 	public static function get_instance() {
 		if ( null === self::$instance ) {
 			self::$instance = new self();
@@ -37,6 +43,13 @@ class Etryon_Ajax {
 		add_action( 'wp_ajax_nopriv_etryon_add_to_cart', array( $this, 'add_to_cart' ) );
 		add_action( 'wp_ajax_etryon_upload_photo', array( $this, 'upload_photo' ) );
 		add_action( 'wp_ajax_nopriv_etryon_upload_photo', array( $this, 'upload_photo' ) );
+		add_action( 'wp_ajax_etryon_prepare_garment', array( $this, 'prepare_garment' ) );
+		add_action( 'wp_ajax_nopriv_etryon_prepare_garment', array( $this, 'prepare_garment' ) );
+		add_action( 'wp_ajax_etryon_finalize_create', array( $this, 'finalize_create_loopback' ) );
+		add_action( 'wp_ajax_nopriv_etryon_finalize_create', array( $this, 'finalize_create_loopback' ) );
+		add_action( 'wp_ajax_etryon_check_tryon_allowed', array( $this, 'check_tryon_allowed' ) );
+		add_action( 'wp_ajax_nopriv_etryon_check_tryon_allowed', array( $this, 'check_tryon_allowed' ) );
+		add_action( 'etryon_finalize_create_task', array( __CLASS__, 'run_finalize_create_task_event' ), 10, 2 );
 	}
 
 	private function verify_nonce() {
@@ -100,7 +113,7 @@ class Etryon_Ajax {
 	private function to_public_error_message( $message, $fallback = '' ) {
 		$raw = trim( (string) $message );
 		if ( '' === $raw ) {
-			return '' !== $fallback ? $fallback : __( 'Something went wrong. Please try again.', 'etryon-virtual-try-on' );
+			return (string) $fallback;
 		}
 		if ( $this->should_hide_backend_error( $raw ) ) {
 			return __( 'Image processing timed out. Please try again in a moment.', 'etryon-virtual-try-on' );
@@ -121,7 +134,17 @@ class Etryon_Ajax {
 		if ( $sid !== '' && strlen( $sid ) <= 64 ) {
 			return $sid;
 		}
-		return 's_' . wp_generate_password( 24, false );
+		if ( isset( $_COOKIE['etryon_session'] ) ) {
+			$cookie_sid = sanitize_text_field( wp_unslash( $_COOKIE['etryon_session'] ) );
+			if ( $cookie_sid !== '' && strlen( $cookie_sid ) <= 64 ) {
+				return $cookie_sid;
+			}
+		}
+		$sid = 's_' . wp_generate_password( 24, false );
+		if ( ! headers_sent() ) {
+			setcookie( 'etryon_session', $sid, time() + 86400 * 30, COOKIEPATH ? COOKIEPATH : '/', COOKIE_DOMAIN, is_ssl(), true );
+		}
+		return $sid;
 	}
 
 	private function get_daily_limit_identity( $session_id ) {
@@ -198,6 +221,163 @@ class Etryon_Ajax {
 			return false;
 		}
 		return true;
+	}
+
+	private function rollback_daily_usage( $identity_type, $identity_value ) {
+		global $wpdb;
+		$table = Etryon_DB::table_daily_usage();
+		$today = wp_date( 'Y-m-d' );
+		$wpdb->query(
+			$wpdb->prepare(
+				'UPDATE %i SET count = GREATEST(count - 1, 0), updated_at = %s WHERE usage_date = %s AND identity_type = %s AND identity_value = %s',
+				$table,
+				current_time( 'mysql' ),
+				$today,
+				$identity_type,
+				$identity_value
+			)
+		);
+	}
+
+	private function get_daily_limit_error_message( $session_id ) {
+		$identity = $this->get_daily_limit_identity( $session_id );
+		$msg      = __( 'Daily try-on limit reached. Please try again tomorrow.', 'etryon-virtual-try-on' );
+		if ( 'session' === $identity['type'] ) {
+			$user_limit = $this->get_daily_limit_value_for_identity( 'user' );
+			$limit      = $this->get_daily_limit_value_for_identity( 'session' );
+			if ( null !== $user_limit && null !== $limit && $user_limit > $limit ) {
+				$msg = __( 'Daily try-on limit reached. Please try again tomorrow, or log in to get more try-ons.', 'etryon-virtual-try-on' );
+			}
+		}
+		return $msg;
+	}
+
+	/**
+	 * @param string $session_id Session id.
+	 * @return bool
+	 */
+	private function is_daily_limit_reached( $session_id ) {
+		$identity = $this->get_daily_limit_identity( $session_id );
+		$limit    = $this->get_daily_limit_value_for_identity( $identity['type'] );
+		if ( null === $limit ) {
+			return false;
+		}
+		global $wpdb;
+		$table = Etryon_DB::table_daily_usage();
+		$today = wp_date( 'Y-m-d' );
+		$row   = $wpdb->get_row(
+			$wpdb->prepare(
+				'SELECT count FROM %i WHERE usage_date = %s AND identity_type = %s AND identity_value = %s LIMIT 1',
+				$table,
+				$today,
+				$identity['type'],
+				$identity['value']
+			),
+			ARRAY_A
+		);
+		$count = isset( $row['count'] ) ? (int) $row['count'] : 0;
+		return $count >= $limit;
+	}
+
+	private function get_insufficient_credits_message() {
+		return __( 'Try-on is temporarily unavailable. Please try again later.', 'etryon-virtual-try-on' );
+	}
+
+	/**
+	 * @return string|null Block reason for shoppers, or null when try-on may proceed.
+	 */
+	private function get_account_credits_block_reason() {
+		$cache_key = 'etryon_cred_chk_' . md5( (string) get_option( 'etryon_api_key', '' ) );
+		$cached    = get_transient( $cache_key );
+		if ( is_string( $cached ) ) {
+			return '' === $cached ? null : $cached;
+		}
+
+		$api     = new Etryon_Api();
+		$credits = $api->get_credits();
+		$block   = null;
+		if ( ! empty( $credits['error'] ) ) {
+			$err = (string) $credits['error'];
+			if ( false !== stripos( $err, 'API key is not set' ) ) {
+				$block = $this->get_insufficient_credits_message();
+			}
+		} else {
+			$total = (int) ( $credits['subscription_remaining'] ?? 0 ) + (int) ( $credits['extra_remaining'] ?? 0 );
+			if ( $total < 1 ) {
+				$block = $this->get_insufficient_credits_message();
+			}
+		}
+
+		set_transient( $cache_key, null === $block ? '' : $block, 45 );
+		return $block;
+	}
+
+	private function send_insufficient_credits_json_error() {
+		wp_send_json_error(
+			array(
+				'code'       => 'insufficient_credits',
+				'message'    => $this->get_insufficient_credits_message(),
+				'keep_photo' => 1,
+			),
+			402
+		);
+	}
+
+	private function send_daily_limit_json_error( $session_id ) {
+		wp_send_json_error(
+			array(
+				'code'       => 'daily_limit_reached',
+				'message'    => $this->get_daily_limit_error_message( $session_id ),
+				'keep_photo' => 1,
+			),
+			429
+		);
+	}
+
+	/**
+	 * Preflight: account credits + daily shopper limit (no increment).
+	 */
+	public function check_tryon_allowed() {
+		$this->verify_nonce();
+		$session_id = $this->get_session_id();
+
+		$credits_block = $this->get_account_credits_block_reason();
+		if ( null !== $credits_block ) {
+			wp_send_json_success(
+				array(
+					'allowed' => false,
+					'code'    => 'insufficient_credits',
+					'message' => $credits_block,
+				)
+			);
+		}
+
+		if ( $this->is_daily_limit_reached( $session_id ) ) {
+			wp_send_json_success(
+				array(
+					'allowed' => false,
+					'code'    => 'daily_limit_reached',
+					'message' => $this->get_daily_limit_error_message( $session_id ),
+				)
+			);
+		}
+		wp_send_json_success( array( 'allowed' => true ) );
+	}
+
+	/**
+	 * @param string $session_id Session id.
+	 * @return array{type: string, value: string}|null|false null = no limit, false = exceeded.
+	 */
+	private function try_increment_daily_limit( $session_id ) {
+		$identity = $this->get_daily_limit_identity( $session_id );
+		$limit    = $this->get_daily_limit_value_for_identity( $identity['type'] );
+		if ( null === $limit ) {
+			return null;
+		}
+		if ( $this->increment_daily_usage_or_fail( $identity['type'], $identity['value'], $limit ) ) {
+			return $identity;
+		}
+		return false;
 	}
 
 	/**
@@ -386,8 +566,172 @@ class Etryon_Ajax {
 		return false;
 	}
 
+	private function is_public_http_url( $url ) {
+		$url = trim( (string) $url );
+		if ( $url === '' ) {
+			return false;
+		}
+		$parts = wp_parse_url( $url );
+		if ( empty( $parts['scheme'] ) || ! in_array( strtolower( $parts['scheme'] ), array( 'http', 'https' ), true ) ) {
+			return false;
+		}
+		return ! empty( $parts['host'] );
+	}
+
 	/**
-	 * Upload garment from local disk to Etryon storage; fall back to public URL only when local file is unavailable.
+	 * @param int    $product_id   Product ID.
+	 * @param int    $variation_id Variation ID.
+	 * @param string $garment_url  Source garment URL.
+	 * @return string
+	 */
+	private function garment_etryon_cache_key( $product_id, $variation_id, $garment_url ) {
+		return 'etryon_prep_g_' . md5( (int) $product_id . '|' . (int) $variation_id . '|' . trim( (string) $garment_url ) );
+	}
+
+	/**
+	 * @param int    $product_id   Product ID.
+	 * @param int    $variation_id Variation ID.
+	 * @param string $garment_url  Source garment URL.
+	 * @return string
+	 */
+	private function get_garment_etryon_cache( $product_id, $variation_id, $garment_url ) {
+		$cached = get_transient( $this->garment_etryon_cache_key( $product_id, $variation_id, $garment_url ) );
+		return is_string( $cached ) && $cached !== '' ? $cached : '';
+	}
+
+	/**
+	 * @param int    $product_id   Product ID.
+	 * @param int    $variation_id Variation ID.
+	 * @param string $garment_url  Source garment URL.
+	 * @param string $etryon_url   Hosted garment URL.
+	 */
+	private function set_garment_etryon_cache( $product_id, $variation_id, $garment_url, $etryon_url ) {
+		$etryon_url = trim( (string) $etryon_url );
+		if ( '' === $etryon_url ) {
+			return;
+		}
+		set_transient(
+			$this->garment_etryon_cache_key( $product_id, $variation_id, $garment_url ),
+			$etryon_url,
+			HOUR_IN_SECONDS
+		);
+	}
+
+	/**
+	 * @param string $url URL to inspect.
+	 * @return bool
+	 */
+	private function is_etryon_hosted_garment_url( $url ) {
+		$url = strtolower( trim( (string) $url ) );
+		if ( '' === $url ) {
+			return false;
+		}
+		if ( false !== strpos( $url, 'supabase.co/storage' ) ) {
+			return true;
+		}
+		return (bool) apply_filters( 'etryon_is_hosted_garment_url', false, $url );
+	}
+
+	/**
+	 * Upload garment to Etryon storage when possible and cache the hosted URL.
+	 *
+	 * @param string     $garment_url  Storefront garment URL.
+	 * @param int        $product_id   Product ID.
+	 * @param int        $variation_id Variation ID.
+	 * @param Etryon_Api $api          API client.
+	 * @return array{ url?: string, error?: string }
+	 */
+	private function ensure_garment_on_etryon( $garment_url, $product_id, $variation_id, $api ) {
+		$garment_url = trim( (string) $garment_url );
+		if ( '' === $garment_url ) {
+			return array( 'error' => __( 'Missing garment image URL.', 'etryon-virtual-try-on' ) );
+		}
+
+		$cached = $this->get_garment_etryon_cache( $product_id, $variation_id, $garment_url );
+		if ( $cached ) {
+			return array( 'url' => $cached );
+		}
+		if ( $this->is_etryon_hosted_garment_url( $garment_url ) ) {
+			$this->set_garment_etryon_cache( $product_id, $variation_id, $garment_url, $garment_url );
+			return array( 'url' => $garment_url );
+		}
+
+		$file = $this->resolve_garment_file_for_upload( $garment_url, $product_id, $variation_id );
+		if ( $file ) {
+			$upload = $api->upload_garment_file(
+				$file['path'],
+				$file['filename'],
+				$file['mime'],
+				$product_id,
+				$variation_id
+			);
+			if ( ! empty( $upload['url'] ) ) {
+				$url = (string) $upload['url'];
+				$this->set_garment_etryon_cache( $product_id, $variation_id, $garment_url, $url );
+				return array( 'url' => $url );
+			}
+			$error_msg = ! empty( $upload['error'] ) ? (string) $upload['error'] : __( 'Garment upload failed.', 'etryon-virtual-try-on' );
+			return array( 'error' => $error_msg );
+		}
+
+		if ( $this->is_public_http_url( $garment_url ) ) {
+			$tmp = download_url( $garment_url, 30 );
+			if ( ! is_wp_error( $tmp ) ) {
+				$mime   = wp_get_image_mime( $tmp );
+				$mime   = $mime ? (string) $mime : 'image/jpeg';
+				$upload = $api->upload_garment_file(
+					$tmp,
+					basename( wp_parse_url( $garment_url, PHP_URL_PATH ) ?: 'garment.jpg' ),
+					$mime,
+					$product_id,
+					$variation_id
+				);
+				wp_delete_file( $tmp );
+				if ( ! empty( $upload['url'] ) ) {
+					$url = (string) $upload['url'];
+					$this->set_garment_etryon_cache( $product_id, $variation_id, $garment_url, $url );
+					return array( 'url' => $url );
+				}
+			}
+		}
+
+		return array( 'url' => $garment_url );
+	}
+
+	/**
+	 * Pre-upload garment image to Etryon storage (storefront prefetch).
+	 */
+	public function prepare_garment() {
+		$this->verify_nonce();
+		$product_id   = isset( $_POST['product_id'] ) ? absint( $_POST['product_id'] ) : 0;
+		$variation_id = isset( $_POST['variation_id'] ) ? absint( $_POST['variation_id'] ) : 0;
+		$garment_url  = isset( $_POST['garment_url'] ) ? esc_url_raw( wp_unslash( $_POST['garment_url'] ) ) : '';
+		if ( ! $product_id || ! $garment_url ) {
+			wp_send_json_error( array( 'message' => __( 'Missing required fields.', 'etryon-virtual-try-on' ) ) );
+		}
+		$cached = $this->get_garment_etryon_cache( $product_id, $variation_id, $garment_url );
+		if ( $cached ) {
+			wp_send_json_success(
+				array(
+					'url'    => $cached,
+					'cached' => true,
+				)
+			);
+		}
+		$result = $this->ensure_garment_on_etryon( $garment_url, $product_id, $variation_id, new Etryon_Api() );
+		if ( ! empty( $result['error'] ) ) {
+			wp_send_json_error( array( 'message' => (string) $result['error'] ) );
+		}
+		wp_send_json_success(
+			array(
+				'url'    => (string) $result['url'],
+				'cached' => false,
+			)
+		);
+	}
+
+	/**
+	 * Resolve garment URL for create_task (cached Etryon URL preferred).
 	 *
 	 * @param string     $garment_url  Storefront garment URL.
 	 * @param int        $product_id   Product ID.
@@ -396,6 +740,15 @@ class Etryon_Ajax {
 	 * @return array{ url?: string, error?: string }
 	 */
 	private function prepare_garment_url_for_task( $garment_url, $product_id, $variation_id, $api ) {
+		$garment_url = trim( (string) $garment_url );
+		$cached      = $this->get_garment_etryon_cache( $product_id, $variation_id, $garment_url );
+		if ( $cached ) {
+			return array( 'url' => $cached );
+		}
+		$use_public = apply_filters( 'etryon_use_public_garment_url', true, $garment_url, $product_id, $variation_id );
+		if ( $use_public && $this->is_public_http_url( $garment_url ) ) {
+			return array( 'url' => $garment_url );
+		}
 		$file = $this->resolve_garment_file_for_upload( $garment_url, $product_id, $variation_id );
 		if ( ! $file ) {
 			return array( 'url' => $garment_url );
@@ -408,64 +761,358 @@ class Etryon_Ajax {
 			$variation_id
 		);
 		if ( ! empty( $upload['url'] ) ) {
-			return array( 'url' => (string) $upload['url'] );
+			$url = (string) $upload['url'];
+			$this->set_garment_etryon_cache( $product_id, $variation_id, $garment_url, $url );
+			return array( 'url' => $url );
 		}
 		$error_msg = ! empty( $upload['error'] ) ? (string) $upload['error'] : __( 'Garment upload failed.', 'etryon-virtual-try-on' );
 		return array( 'error' => $error_msg );
 	}
 
 	/**
-	 * Create try-on task: validate input, call API, insert row, schedule background poll.
+	 * Read task status from local DB only (no upstream API call).
+	 *
+	 * @param string $task_id Task id.
+	 * @return array<string, mixed>
+	 */
+	private function local_task_status_payload( $task_id ) {
+		global $wpdb;
+		$table = Etryon_DB::table_generations();
+		$row   = $wpdb->get_row(
+			$wpdb->prepare(
+				'SELECT status, result_image_url, error_message, product_id, variation_id FROM %i WHERE task_id = %s LIMIT 1',
+				$table,
+				$task_id
+			),
+			ARRAY_A
+		);
+		if ( ! $row ) {
+			return array(
+				'status'        => 'pending',
+				'result_url'    => '',
+				'error_message' => '',
+				'product_id'    => 0,
+				'variation_id'  => 0,
+			);
+		}
+		return array(
+			'status'        => (string) $row['status'],
+			'result_url'    => (string) $row['result_image_url'],
+			'error_message' => $this->to_public_error_message( $row['error_message'] ),
+			'product_id'    => (int) $row['product_id'],
+			'variation_id'  => (int) $row['variation_id'],
+		);
+	}
+
+	/**
+	 * Create try-on task: validate input, call API, insert row.
 	 */
 	public function create_task() {
 		$this->verify_nonce();
-		if ( function_exists( 'set_time_limit' ) ) {
-			@set_time_limit( 240 );
-		}
-		$photo_url   = isset( $_POST['photo_url'] ) ? esc_url_raw( wp_unslash( $_POST['photo_url'] ) ) : '';
-		$product_id  = isset( $_POST['product_id'] ) ? absint( $_POST['product_id'] ) : 0;
+		$this->last_create_status_payload = array();
+		$photo_url    = isset( $_POST['photo_url'] ) ? esc_url_raw( wp_unslash( $_POST['photo_url'] ) ) : '';
+		$product_id   = isset( $_POST['product_id'] ) ? absint( $_POST['product_id'] ) : 0;
 		$variation_id = isset( $_POST['variation_id'] ) ? absint( $_POST['variation_id'] ) : 0;
-		$garment_url = isset( $_POST['garment_url'] ) ? esc_url_raw( wp_unslash( $_POST['garment_url'] ) ) : '';
+		$garment_url  = isset( $_POST['garment_url'] ) ? esc_url_raw( wp_unslash( $_POST['garment_url'] ) ) : '';
 		if ( ! $product_id || ! $garment_url || ! $photo_url ) {
 			wp_send_json_error( array( 'message' => __( 'Missing required fields.', 'etryon-virtual-try-on' ) ) );
 		}
-		$api    = new Etryon_Api();
-		$garment = $this->prepare_garment_url_for_task( $garment_url, $product_id, $variation_id, $api );
-		if ( ! empty( $garment['error'] ) ) {
-			wp_send_json_error( array( 'message' => $this->to_public_error_message( $garment['error'] ) ) );
-		}
-		$garment_url = isset( $garment['url'] ) ? (string) $garment['url'] : $garment_url;
 		$session_id = $this->get_session_id();
-
-		$background_keys = Etryon_Settings::get_instance()->get_background_keys_for_generation();
-		if ( 1 === count( $background_keys ) ) {
-			$background_choice = $background_keys[0];
-		} else {
-			$background_choice = $background_keys[ array_rand( $background_keys ) ];
-		}
 		$client_request_id = isset( $_POST['client_request_id'] ) ? sanitize_text_field( wp_unslash( $_POST['client_request_id'] ) ) : '';
 		if ( ! $client_request_id || ! preg_match( '/^[a-f0-9-]{16,64}$/i', $client_request_id ) ) {
 			$client_request_id = wp_generate_uuid4();
 		}
-		$result = $api->create_task( array(
-			'user_photo_url'  => $photo_url,
-			'garment_image_url' => $garment_url,
-			'aspect_ratio'    => get_option( 'etryon_aspect_ratio', '1:1' ),
-			'background'      => $background_choice,
-			'beauty_enabled'  => ( (int) get_option( 'etryon_beauty_enabled', 0 ) ) ? true : false,
-			'client_request_id' => $client_request_id,
-			'defer_billing'     => true,
-		) );
-		if ( ! empty( $result['error'] ) ) {
-			wp_send_json_error( array( 'message' => $this->to_public_error_message( $result['error'] ) ) );
-		}
-		$task_id = isset( $result['task_id'] ) ? $result['task_id'] : '';
-		if ( ! $task_id ) {
-			wp_send_json_error( array( 'message' => __( 'No task ID returned.', 'etryon-virtual-try-on' ) ) );
-		}
+		set_transient( 'etryon_cr_' . md5( $client_request_id ), 'pending', 900 );
 		global $wpdb;
-		$table = Etryon_DB::table_generations();
-		$retention = get_option( 'etryon_generated_retention_days', '7' );
+		$table    = Etryon_DB::table_generations();
+		$existing = $wpdb->get_row(
+			$wpdb->prepare(
+				'SELECT task_id FROM %i WHERE client_request_id = %s AND task_id <> %s ORDER BY id DESC LIMIT 1',
+				$table,
+				$client_request_id,
+				''
+			),
+			ARRAY_A
+		);
+		if ( $existing && ! empty( $existing['task_id'] ) ) {
+			$task_id = (string) $existing['task_id'];
+			set_transient( 'etryon_cr_' . md5( $client_request_id ), $task_id, 900 );
+			wp_send_json_success(
+				array_merge(
+					array(
+						'task_id'           => $task_id,
+						'session_id'        => $session_id,
+						'client_request_id' => $client_request_id,
+						'idempotent_hit'    => true,
+					),
+					$this->local_task_status_payload( $task_id )
+				)
+			);
+		}
+		$credits_block = $this->get_account_credits_block_reason();
+		if ( null !== $credits_block ) {
+			delete_transient( 'etryon_cr_' . md5( $client_request_id ) );
+			$this->send_insufficient_credits_json_error();
+		}
+
+		$limit_identity = $this->try_increment_daily_limit( $session_id );
+		if ( false === $limit_identity ) {
+			delete_transient( 'etryon_cr_' . md5( $client_request_id ) );
+			$this->send_daily_limit_json_error( $session_id );
+		}
+
+		$payload = array(
+			'photo_url'         => $photo_url,
+			'garment_url'       => $garment_url,
+			'product_id'        => $product_id,
+			'variation_id'      => $variation_id,
+			'session_id'        => $session_id,
+			'client_request_id' => $client_request_id,
+			'limit_identity'    => $limit_identity,
+		);
+		if ( function_exists( 'ignore_user_abort' ) ) {
+			ignore_user_abort( true );
+		}
+		if ( function_exists( 'set_time_limit' ) ) {
+			@set_time_limit( 240 );
+		}
+		$this->execute_create_task_payload( $payload );
+		$err_key = 'etryon_cr_err_' . md5( $client_request_id );
+		$err     = get_transient( $err_key );
+		if ( is_string( $err ) && $err !== '' ) {
+			$err_payload = array(
+				'message' => $this->to_public_error_message( $err, __( 'Something went wrong. Please try again.', 'etryon-virtual-try-on' ) ),
+			);
+			if ( false !== strpos( $err, 'Daily try-on limit reached' ) ) {
+				$err_payload['code']       = 'daily_limit_reached';
+				$err_payload['keep_photo'] = 1;
+				wp_send_json_error( $err_payload, 429 );
+			}
+			if ( $err === $this->get_insufficient_credits_message() ) {
+				$err_payload['code']       = 'insufficient_credits';
+				$err_payload['keep_photo'] = 1;
+				wp_send_json_error( $err_payload, 402 );
+			}
+			wp_send_json_error( $err_payload );
+		}
+		$cached = get_transient( 'etryon_cr_' . md5( $client_request_id ) );
+		$task_id = ( is_string( $cached ) && $cached !== '' && $cached !== 'pending' ) ? $cached : '';
+		if ( ! $task_id ) {
+			wp_send_json_error( array( 'message' => __( 'Failed to create try-on task.', 'etryon-virtual-try-on' ) ) );
+		}
+		$status_payload = ! empty( $this->last_create_status_payload )
+			? $this->last_create_status_payload
+			: $this->local_task_status_payload( $task_id );
+		$this->respond_create_task_success(
+			array_merge(
+				array(
+					'task_id'           => $task_id,
+					'session_id'        => $session_id,
+					'client_request_id' => $client_request_id,
+				),
+				$status_payload
+			)
+		);
+	}
+
+	/**
+	 * @param array<string, mixed> $item Persist payload.
+	 */
+	private function queue_create_task_persist( array $item ) {
+		self::$create_persist_queue[] = $item;
+	}
+
+	/**
+	 * Send JSON to the client, then finalize in-process or via WP Cron (never block xhr on mod_php).
+	 *
+	 * @param array<string, mixed> $data Success payload.
+	 */
+	private function respond_create_task_success( array $data ) {
+		if ( function_exists( 'ignore_user_abort' ) ) {
+			ignore_user_abort( true );
+		}
+
+		status_header( 200 );
+		nocache_headers();
+		header( 'Content-Type: application/json; charset=' . get_option( 'blog_charset' ) );
+		$body = wp_json_encode(
+			array(
+				'success' => true,
+				'data'    => $data,
+			)
+		);
+		header( 'Content-Length: ' . (string) strlen( $body ) );
+		// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- JSON response body.
+		echo $body;
+
+		$can_detach = function_exists( 'fastcgi_finish_request' ) || function_exists( 'litespeed_finish_request' );
+		if ( $can_detach ) {
+			if ( function_exists( 'fastcgi_finish_request' ) ) {
+				fastcgi_finish_request();
+			} else {
+				litespeed_finish_request();
+			}
+			self::flush_create_task_persist_queue();
+			exit;
+		}
+
+		while ( ob_get_level() > 0 ) {
+			ob_end_flush();
+		}
+		flush();
+
+		$this->schedule_finalize_after_response();
+		exit;
+	}
+
+	/**
+	 * Queue finalize work on WP Cron so the create_task xhr can return after api_create_ms.
+	 */
+	private function schedule_finalize_after_response() {
+		if ( empty( self::$create_persist_queue ) ) {
+			return;
+		}
+		$items = self::$create_persist_queue;
+		self::$create_persist_queue = array();
+
+		foreach ( $items as $item ) {
+			$task_id = isset( $item['task_id'] ) ? (string) $item['task_id'] : '';
+			if ( '' === $task_id ) {
+				continue;
+			}
+			$api_status = isset( $item['api_status'] ) ? (string) $item['api_status'] : 'pending';
+			$this->dispatch_finalize_create_loopback( $task_id, $api_status );
+			$args = array( $task_id, $api_status );
+			if ( ! wp_next_scheduled( 'etryon_finalize_create_task', $args ) ) {
+				wp_schedule_single_event( time() + 10, 'etryon_finalize_create_task', $args );
+			}
+		}
+
+		if ( function_exists( 'spawn_cron' ) ) {
+			spawn_cron();
+		}
+	}
+
+	/**
+	 * WP Cron worker: sync task status / schedule background poll after create response.
+	 *
+	 * @param string $task_id    Task id.
+	 * @param string $api_status API status from create response.
+	 */
+	public static function run_finalize_create_task_event( $task_id, $api_status ) {
+		$task_id    = (string) $task_id;
+		$api_status = (string) $api_status;
+		if ( '' === $task_id ) {
+			return;
+		}
+		$lock_key = 'etryon_task_sync_' . md5( $task_id );
+		if ( get_transient( $lock_key ) ) {
+			return;
+		}
+		set_transient( $lock_key, '1', 120 );
+		try {
+			self::get_instance()->finalize_create_task_persist(
+				array(
+					'task_id'    => $task_id,
+					'api_status' => $api_status,
+				)
+			);
+		} finally {
+			delete_transient( $lock_key );
+		}
+	}
+
+	/**
+	 * Non-blocking loopback to sync task status after create (mod_php / async persist).
+	 *
+	 * @param string $task_id    Task id.
+	 * @param string $api_status API status from create response.
+	 */
+	private function dispatch_finalize_create_loopback( $task_id, $api_status ) {
+		$task_id    = (string) $task_id;
+		$api_status = (string) $api_status;
+		if ( '' === $task_id ) {
+			return;
+		}
+		$token = wp_generate_password( 32, false );
+		set_transient( 'etryon_fin_tok_' . md5( $task_id ), $token, 300 );
+		$url = add_query_arg(
+			array(
+				'action'     => 'etryon_finalize_create',
+				'task_id'    => rawurlencode( $task_id ),
+				'api_status' => rawurlencode( $api_status ),
+				'token'      => rawurlencode( $token ),
+			),
+			admin_url( 'admin-ajax.php' )
+		);
+		wp_remote_get(
+			$url,
+			array(
+				'timeout'   => 0.01,
+				'blocking'  => false,
+				'sslverify' => apply_filters( 'https_local_ssl_verify', false ),
+			)
+		);
+	}
+
+	/**
+	 * Loopback worker for deferred create persist (token auth, no nonce).
+	 */
+	public function finalize_create_loopback() {
+		$task_id    = isset( $_REQUEST['task_id'] ) ? sanitize_text_field( wp_unslash( $_REQUEST['task_id'] ) ) : '';
+		$api_status = isset( $_REQUEST['api_status'] ) ? sanitize_text_field( wp_unslash( $_REQUEST['api_status'] ) ) : 'pending';
+		$token      = isset( $_REQUEST['token'] ) ? sanitize_text_field( wp_unslash( $_REQUEST['token'] ) ) : '';
+		if ( '' === $task_id || '' === $token ) {
+			status_header( 400 );
+			exit;
+		}
+		$expected = get_transient( 'etryon_fin_tok_' . md5( $task_id ) );
+		if ( ! is_string( $expected ) || ! hash_equals( $expected, $token ) ) {
+			status_header( 403 );
+			exit;
+		}
+		delete_transient( 'etryon_fin_tok_' . md5( $task_id ) );
+		self::run_finalize_create_task_event( $task_id, $api_status );
+		status_header( 204 );
+		exit;
+	}
+
+	/**
+	 * Run queued create_task follow-up (status sync, poll schedule) after the client response.
+	 */
+	public static function flush_create_task_persist_queue() {
+		if ( empty( self::$create_persist_queue ) ) {
+			return;
+		}
+		$ajax  = self::get_instance();
+		$items = self::$create_persist_queue;
+		self::$create_persist_queue = array();
+		foreach ( $items as $item ) {
+			$ajax->finalize_create_task_persist( $item );
+		}
+	}
+
+	/**
+	 * @param array<string, mixed> $item Row payload.
+	 */
+	private function insert_create_task_row( array $item ) {
+		$task_id           = isset( $item['task_id'] ) ? (string) $item['task_id'] : '';
+		$client_request_id = isset( $item['client_request_id'] ) ? (string) $item['client_request_id'] : '';
+		$session_id        = isset( $item['session_id'] ) ? (string) $item['session_id'] : '';
+		$product_id        = isset( $item['product_id'] ) ? absint( $item['product_id'] ) : 0;
+		$variation_id      = isset( $item['variation_id'] ) ? absint( $item['variation_id'] ) : 0;
+		$row_status        = isset( $item['status'] ) ? (string) $item['status'] : 'pending';
+		$result_image_url  = isset( $item['result_image_url'] ) ? (string) $item['result_image_url'] : '';
+		if ( ! in_array( $row_status, array( 'pending', 'succeeded', 'failed' ), true ) ) {
+			$row_status = 'pending';
+		}
+		if ( ! $task_id || ! $client_request_id ) {
+			return;
+		}
+
+		global $wpdb;
+		$table      = Etryon_DB::table_generations();
+		$retention  = get_option( 'etryon_generated_retention_days', '7' );
 		$expires_at = null;
 		if ( $retention !== '-1' && is_numeric( $retention ) && (int) $retention > 0 ) {
 			$expires_at = gmdate( 'Y-m-d H:i:s', strtotime( '+' . (int) $retention . ' days' ) );
@@ -482,31 +1129,180 @@ class Etryon_Ajax {
 				$table,
 				array(
 					'task_id'           => $task_id,
+					'client_request_id' => $client_request_id,
 					'session_id'        => $session_id,
 					'product_id'        => $product_id,
 					'variation_id'      => $variation_id,
-					'status'            => 'pending',
+					'status'            => $row_status,
+					'result_image_url'  => $result_image_url,
 					'user_acknowledged' => 0,
 					'created_at'        => current_time( 'mysql' ),
 					'expires_at'        => $expires_at,
 				)
 			);
-			$request_id = $wpdb->insert_id;
-		} else {
-			$request_id = (int) $existing_row_id;
+			return;
 		}
-		wp_send_json_success(
-			array(
-				'task_id'           => $task_id,
-				'request_id'        => $request_id,
-				'session_id'        => $session_id,
-				'client_request_id' => $client_request_id,
-			)
+		$update = array( 'client_request_id' => $client_request_id );
+		if ( 'pending' !== $row_status ) {
+			$update['status'] = $row_status;
+		}
+		if ( '' !== $result_image_url ) {
+			$update['result_image_url'] = $result_image_url;
+		}
+		$wpdb->update(
+			$table,
+			$update,
+			array( 'id' => (int) $existing_row_id )
 		);
 	}
 
 	/**
-	 * Mark a generation as user-confirmed (shown in history after success).
+	 * @param array<string, mixed> $item Persist payload.
+	 */
+	private function finalize_create_task_persist( array $item ) {
+		$task_id    = isset( $item['task_id'] ) ? (string) $item['task_id'] : '';
+		$api_status = isset( $item['api_status'] ) ? (string) $item['api_status'] : 'pending';
+		if ( ! $task_id ) {
+			return;
+		}
+
+		global $wpdb;
+		$table = Etryon_DB::table_generations();
+		$row   = $wpdb->get_row(
+			$wpdb->prepare(
+				'SELECT status, result_image_url FROM %i WHERE task_id = %s LIMIT 1',
+				$table,
+				$task_id
+			),
+			ARRAY_A
+		);
+		if ( $row && 'succeeded' === $row['status'] && ! empty( $row['result_image_url'] ) ) {
+			return;
+		}
+
+		if ( 'succeeded' === $api_status ) {
+			$api        = new Etryon_Api();
+			$status_res = $api->get_task_status( $task_id );
+			Etryon_Background_Poll::sync_task_from_api_status( $task_id, $status_res );
+			return;
+		}
+		Etryon_Background_Poll::schedule_poll( $task_id );
+	}
+
+	/**
+	 * Create try-on task via Etryon API and persist local generation row.
+	 *
+	 * @param array<string, mixed> $payload Dispatch payload.
+	 */
+	private function execute_create_task_payload( array $payload ) {
+		if ( function_exists( 'ignore_user_abort' ) ) {
+			ignore_user_abort( true );
+		}
+		if ( function_exists( 'set_time_limit' ) ) {
+			@set_time_limit( 240 );
+		}
+
+		$photo_url         = isset( $payload['photo_url'] ) ? (string) $payload['photo_url'] : '';
+		$garment_url       = isset( $payload['garment_url'] ) ? (string) $payload['garment_url'] : '';
+		$product_id        = isset( $payload['product_id'] ) ? absint( $payload['product_id'] ) : 0;
+		$variation_id      = isset( $payload['variation_id'] ) ? absint( $payload['variation_id'] ) : 0;
+		$session_id        = isset( $payload['session_id'] ) ? (string) $payload['session_id'] : '';
+		$client_request_id = isset( $payload['client_request_id'] ) ? (string) $payload['client_request_id'] : '';
+		$limit_identity    = isset( $payload['limit_identity'] ) ? $payload['limit_identity'] : null;
+
+		if ( ! $photo_url || ! $garment_url || ! $client_request_id ) {
+			return;
+		}
+
+		$api = new Etryon_Api();
+		$garment = $this->prepare_garment_url_for_task( $garment_url, $product_id, $variation_id, $api );
+		if ( ! empty( $garment['error'] ) ) {
+			if ( is_array( $limit_identity ) && ! empty( $limit_identity['type'] ) && ! empty( $limit_identity['value'] ) ) {
+				$this->rollback_daily_usage( $limit_identity['type'], $limit_identity['value'] );
+			}
+			delete_transient( 'etryon_cr_' . md5( $client_request_id ) );
+			set_transient( 'etryon_cr_err_' . md5( $client_request_id ), (string) $garment['error'], 900 );
+			return;
+		}
+		$garment_url = isset( $garment['url'] ) ? (string) $garment['url'] : $garment_url;
+
+		$background_choice = Etryon_Settings::get_instance()->pick_background_key_for_generation();
+
+		$result = $api->create_task(
+			array(
+				'user_photo_url'    => $photo_url,
+				'garment_image_url' => $garment_url,
+				'aspect_ratio'      => get_option( 'etryon_aspect_ratio', '1:1' ),
+				'background'        => $background_choice,
+				'beauty_enabled'    => ( (int) get_option( 'etryon_beauty_enabled', 0 ) ) ? true : false,
+				'client_request_id' => $client_request_id,
+			)
+		);
+
+		if ( ! empty( $result['error'] ) ) {
+			if ( null !== $limit_identity ) {
+				$this->rollback_daily_usage( $limit_identity['type'], $limit_identity['value'] );
+			}
+			delete_transient( 'etryon_cr_' . md5( $client_request_id ) );
+			set_transient( 'etryon_cr_err_' . md5( $client_request_id ), (string) $result['error'], 900 );
+			return;
+		}
+
+		$task_id = isset( $result['task_id'] ) ? $result['task_id'] : '';
+		if ( ! $task_id ) {
+			if ( null !== $limit_identity ) {
+				$this->rollback_daily_usage( $limit_identity['type'], $limit_identity['value'] );
+			}
+			delete_transient( 'etryon_cr_' . md5( $client_request_id ) );
+			set_transient( 'etryon_cr_err_' . md5( $client_request_id ), __( 'No task ID returned.', 'etryon-virtual-try-on' ), 900 );
+			return;
+		}
+
+		$api_status = isset( $result['status'] ) ? (string) $result['status'] : 'pending';
+		$result_url = isset( $result['result_url'] ) ? (string) $result['result_url'] : '';
+
+		set_transient( 'etryon_cr_' . md5( $client_request_id ), $task_id, 900 );
+		delete_transient( 'etryon_cr_err_' . md5( $client_request_id ) );
+		delete_transient( 'etryon_cred_chk_' . md5( (string) get_option( 'etryon_api_key', '' ) ) );
+
+		$this->last_create_status_payload = array(
+			'status'        => $api_status,
+			'result_url'    => $result_url,
+			'error_message' => '',
+			'product_id'    => $product_id,
+			'variation_id'  => $variation_id,
+		);
+
+		$row_status = ( 'succeeded' === $api_status && '' !== $result_url ) ? 'succeeded' : 'pending';
+
+		$this->insert_create_task_row(
+			array(
+				'task_id'           => $task_id,
+				'client_request_id' => $client_request_id,
+				'session_id'        => $session_id,
+				'product_id'        => $product_id,
+				'variation_id'      => $variation_id,
+				'status'            => $row_status,
+				'result_image_url'  => $result_url,
+			)
+		);
+
+		if ( 'succeeded' === $api_status && '' === $result_url ) {
+			$this->dispatch_finalize_create_loopback( $task_id, $api_status );
+		}
+
+		if ( ! ( 'succeeded' === $api_status && '' !== $result_url ) ) {
+			$this->queue_create_task_persist(
+				array(
+					'task_id'    => $task_id,
+					'api_status' => $api_status,
+				)
+			);
+		}
+	}
+
+	/**
+	 * Mark a generation as viewed (shown in storefront history after success).
 	 */
 	public function commit_task() {
 		$this->verify_nonce();
@@ -514,59 +1310,7 @@ class Etryon_Ajax {
 		if ( ! $task_id ) {
 			wp_send_json_error( array( 'message' => __( 'Missing task_id.', 'etryon-virtual-try-on' ) ) );
 		}
-		$client_request_id = isset( $_POST['client_request_id'] ) ? sanitize_text_field( wp_unslash( $_POST['client_request_id'] ) ) : '';
-		$session_id = $this->get_session_id();
-
-		$identity = $this->get_daily_limit_identity( $session_id );
-		$limit    = $this->get_daily_limit_value_for_identity( $identity['type'] );
-		if ( null !== $limit ) {
-			$ok = $this->increment_daily_usage_or_fail( $identity['type'], $identity['value'], $limit );
-			if ( ! $ok ) {
-				$msg = __( 'Daily try-on limit reached. Please try again tomorrow.', 'etryon-virtual-try-on' );
-				if ( 'session' === $identity['type'] ) {
-					$user_limit = $this->get_daily_limit_value_for_identity( 'user' );
-					if ( null !== $user_limit && $user_limit > $limit ) {
-						$msg = __( 'Daily try-on limit reached. Please try again tomorrow, or log in to get more try-ons.', 'etryon-virtual-try-on' );
-					}
-				}
-				wp_send_json_error(
-					array(
-						'code'       => 'daily_limit_reached',
-						'message'    => $msg,
-						'keep_photo' => 1,
-					),
-					429
-				);
-			}
-		}
-
-		if ( $client_request_id && preg_match( '/^[a-f0-9-]{16,64}$/i', $client_request_id ) ) {
-			$api = new Etryon_Api();
-			$bill = $api->confirm_billing( $client_request_id );
-			if ( ! empty( $bill['error'] ) ) {
-				if ( null !== $limit ) {
-					global $wpdb;
-					$usage_table = Etryon_DB::table_daily_usage();
-					$today       = wp_date( 'Y-m-d' );
-					$wpdb->query(
-						$wpdb->prepare(
-							'UPDATE %i SET count = GREATEST(count - 1, 0), updated_at = %s WHERE usage_date = %s AND identity_type = %s AND identity_value = %s',
-							$usage_table,
-							current_time( 'mysql' ),
-							$today,
-							$identity['type'],
-							$identity['value']
-						)
-					);
-				}
-				wp_send_json_error(
-					array(
-						'message'    => $this->to_public_error_message( $bill['error'] ),
-						'keep_photo' => 1,
-					)
-				);
-			}
-		}
+		$this->get_session_id();
 
 		global $wpdb;
 		$table = Etryon_DB::table_generations();
@@ -574,12 +1318,11 @@ class Etryon_Ajax {
 			$table,
 			array( 'user_acknowledged' => 1 ),
 			array(
-				'task_id'            => $task_id,
-				'session_id'         => $session_id,
-				'user_acknowledged'  => 0,
+				'task_id'           => $task_id,
+				'user_acknowledged' => 0,
 			),
 			array( '%d' ),
-			array( '%s', '%s', '%d' )
+			array( '%s', '%d' )
 		);
 		if ( false === $updated ) {
 			wp_send_json_error( array( 'message' => __( 'Task not found.', 'etryon-virtual-try-on' ) ) );
@@ -587,30 +1330,25 @@ class Etryon_Ajax {
 		if ( 0 === $updated ) {
 			$already = $wpdb->get_var(
 				$wpdb->prepare(
-					'SELECT id FROM %i WHERE task_id = %s AND session_id = %s AND user_acknowledged = 1 LIMIT 1',
+					'SELECT id FROM %i WHERE task_id = %s AND user_acknowledged = 1 LIMIT 1',
 					$table,
-					$task_id,
-					$session_id
+					$task_id
 				)
 			);
 			if ( ! $already ) {
 				wp_send_json_error( array( 'message' => __( 'Task not found.', 'etryon-virtual-try-on' ) ) );
 			}
-		} else {
-			Etryon_Background_Poll::schedule_poll( $task_id );
 		}
 		wp_send_json_success( array( 'task_id' => $task_id ) );
 	}
 
 	/**
-	 * Get task status (from local table or etryon API).
+	 * Resolve task status from local row or etryon API (fast path for succeeded preview URL).
+	 *
+	 * @param string $task_id Task id.
+	 * @return array<string, mixed>
 	 */
-	public function task_status() {
-		$this->verify_nonce();
-		$task_id = isset( $_GET['task_id'] ) ? sanitize_text_field( wp_unslash( $_GET['task_id'] ) ) : '';
-		if ( ! $task_id ) {
-			wp_send_json_error( array( 'message' => __( 'Missing task_id.', 'etryon-virtual-try-on' ) ) );
-		}
+	private function resolve_task_status_payload( $task_id ) {
 		global $wpdb;
 		$table = Etryon_DB::table_generations();
 		$row   = $wpdb->get_row(
@@ -622,44 +1360,120 @@ class Etryon_Ajax {
 			ARRAY_A
 		);
 		if ( $row && isset( $row['status'] ) && 'pending' !== $row['status'] ) {
-			wp_send_json_success( array(
-				'status'   => $row['status'],
-				'result_url' => $row['result_image_url'],
+			$result_url = (string) $row['result_image_url'];
+			if ( 'succeeded' === $row['status'] && '' === $result_url ) {
+				$api_res = $this->fetch_and_sync_task_status( $task_id );
+				if ( $api_res ) {
+					return $api_res;
+				}
+			}
+			return array(
+				'status'        => $row['status'],
+				'result_url'    => $result_url,
 				'error_message' => $this->to_public_error_message( $row['error_message'] ),
-				'product_id' => (int) $row['product_id'],
-				'variation_id' => (int) $row['variation_id'],
-			) );
-		}
-		$api = new Etryon_Api();
-		$res = $api->get_task_status( $task_id );
-		$status = isset( $res['status'] ) ? (string) $res['status'] : 'pending';
-		if ( $row && in_array( $status, array( 'succeeded', 'failed' ), true ) ) {
-			Etryon_Background_Poll::sync_task_from_api_status( $task_id, $res );
-			$row = $wpdb->get_row(
-				$wpdb->prepare(
-					'SELECT status, result_image_url, error_message, product_id, variation_id FROM %i WHERE task_id = %s',
-					$table,
-					$task_id
-				),
-				ARRAY_A
+				'product_id'    => (int) $row['product_id'],
+				'variation_id'  => (int) $row['variation_id'],
 			);
-			if ( $row && 'pending' !== $row['status'] ) {
-				wp_send_json_success( array(
-					'status'   => $row['status'],
-					'result_url' => $row['result_image_url'],
-					'error_message' => $this->to_public_error_message( $row['error_message'] ),
-					'product_id' => (int) $row['product_id'],
-					'variation_id' => (int) $row['variation_id'],
-				) );
+		}
+
+		$api_res = $this->fetch_and_sync_task_status( $task_id );
+		if ( $api_res ) {
+			return $api_res;
+		}
+
+		if ( $row && isset( $row['status'] ) ) {
+			return array(
+				'status'        => 'pending',
+				'result_url'    => '',
+				'error_message' => '',
+				'product_id'    => (int) $row['product_id'],
+				'variation_id'  => (int) $row['variation_id'],
+			);
+		}
+
+		return array(
+			'status'        => 'pending',
+			'result_url'    => '',
+			'error_message' => '',
+			'product_id'    => 0,
+			'variation_id'  => 0,
+		);
+	}
+
+	/**
+	 * @param string $task_id Task id.
+	 * @return array<string, mixed>|null
+	 */
+	private function fetch_and_sync_task_status( $task_id ) {
+		global $wpdb;
+		$table    = Etryon_DB::table_generations();
+		$lock_key = 'etryon_task_sync_' . md5( $task_id );
+		$wait_ms  = 0;
+
+		while ( get_transient( $lock_key ) && $wait_ms < 10000 ) {
+			usleep( 100000 );
+			$wait_ms += 100;
+			$cached = $this->local_task_status_payload( $task_id );
+			if ( 'succeeded' === $cached['status'] && '' !== $cached['result_url'] ) {
+				return $cached;
+			}
+			if ( 'failed' === $cached['status'] ) {
+				return $cached;
 			}
 		}
-		wp_send_json_success( array(
-			'status'        => $status,
-			'result_url'    => isset( $res['result_url'] ) ? $res['result_url'] : '',
-			'error_message' => $this->to_public_error_message( isset( $res['error_message'] ) ? $res['error_message'] : '' ),
-			'product_id'    => $row ? (int) $row['product_id'] : 0,
-			'variation_id'  => $row ? (int) $row['variation_id'] : 0,
-		) );
+
+		if ( get_transient( $lock_key ) ) {
+			$cached = $this->local_task_status_payload( $task_id );
+			if ( 'pending' !== $cached['status'] || '' !== $cached['result_url'] ) {
+				return $cached;
+			}
+		}
+
+		set_transient( $lock_key, '1', 120 );
+		try {
+			$api   = new Etryon_Api();
+			$res   = $api->get_task_status( $task_id );
+			$status = isset( $res['status'] ) ? (string) $res['status'] : 'pending';
+			if ( 'pending' === $status ) {
+				return null;
+			}
+			if ( in_array( $status, array( 'succeeded', 'failed' ), true ) ) {
+				Etryon_Background_Poll::sync_task_from_api_status( $task_id, $res );
+				$row = $wpdb->get_row(
+					$wpdb->prepare(
+						'SELECT status, result_image_url, error_message, product_id, variation_id FROM %i WHERE task_id = %s',
+						$table,
+						$task_id
+					),
+					ARRAY_A
+				);
+				if ( $row ) {
+					return array(
+						'status'        => (string) $row['status'],
+						'result_url'    => (string) $row['result_image_url'],
+						'error_message' => $this->to_public_error_message( $row['error_message'] ),
+						'product_id'    => (int) $row['product_id'],
+						'variation_id'  => (int) $row['variation_id'],
+					);
+				}
+			}
+		} finally {
+			delete_transient( $lock_key );
+		}
+
+		return null;
+	}
+
+	/**
+	 * Get task status (from local table or etryon API).
+	 */
+	public function task_status() {
+		$this->verify_nonce();
+		$task_id = isset( $_GET['task_id'] ) ? sanitize_text_field( wp_unslash( $_GET['task_id'] ) ) : '';
+		if ( ! $task_id ) {
+			wp_send_json_error( array( 'message' => __( 'Missing task_id.', 'etryon-virtual-try-on' ) ) );
+		}
+		wp_send_json_success( $this->resolve_task_status_payload( $task_id ) );
 	}
 
 	/**
