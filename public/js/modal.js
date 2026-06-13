@@ -113,6 +113,23 @@
 		return typeof n === 'number' && n > 0 ? n : 8000;
 	}
 
+	function tryBtnPhase1Ms() {
+		var min = tryBtnMinWaitMs();
+		var split = Math.round(min * 0.45);
+		return Math.max(1800, Math.min(split, min - 1800));
+	}
+
+	function getPreparingPhase(elapsed) {
+		return elapsed < tryBtnPhase1Ms() ? 1 : 2;
+	}
+
+	function preparingLabelForPhase(s, phase) {
+		var raw = phase === 1
+			? (s.processingImage || 'Processing image')
+			: (s.preparingTryOn || 'Preparing try-on');
+		return String(raw).replace(/[\u2026.…]+$/g, '').trim();
+	}
+
 	function clearTryBtnTimer() {
 		if (tryBtnTimer) {
 			clearInterval(tryBtnTimer);
@@ -208,30 +225,35 @@
 	}
 
 	function preparingBaseLabel(s) {
-		return String(s.preparingTryOn || 'Preparing try-on').replace(/[\u2026.…]+$/g, '').trim();
+		return preparingLabelForPhase(s, 2);
 	}
 
-	function setGenerateBtnPreparingLabel(label, s) {
-		var base = preparingBaseLabel(s);
+	function setGenerateBtnPreparingLabel(label, s, phase) {
+		var base = preparingLabelForPhase(s, phase || 2);
 		label.removeClass('etryon-generate-btn-label--ready').addClass('etryon-generate-btn-label--preparing');
+		label.attr('data-etryon-preparing-phase', String(phase || 2));
 		label.empty();
 		var stage = $('<span class="etryon-tryon-preparing-stage"></span>');
+		var row = $('<span class="etryon-tryon-preparing-row"></span>');
+		row.append($('<span class="etryon-tryon-preparing-spinner" aria-hidden="true"></span>'));
 		var linePrimary = $('<span class="etryon-tryon-preparing-line etryon-tryon-preparing-line--primary"></span>');
 		var chars = base.split('');
 		var i;
 		for (i = 0; i < chars.length; i++) {
 			var ch = chars[i];
 			var charEl = $('<span class="etryon-tryon-preparing-char"></span>').text(ch === ' ' ? '\u00a0' : ch);
-			charEl.css('animation-delay', (i * 0.055) + 's');
+			charEl.css('animation-delay', (i * 0.04) + 's');
 			linePrimary.append(charEl);
 		}
-		stage.append(linePrimary);
+		row.append(linePrimary);
+		stage.append(row);
 		label.append(stage);
 	}
 
 	function setGenerateBtnReadyLabel(label, s) {
 		var text = s.generateNowBtn || 'Try it on now';
 		label.removeClass('etryon-generate-btn-label--preparing').addClass('etryon-generate-btn-label--ready');
+		label.removeAttr('data-etryon-preparing-phase');
 		label.empty();
 		var cta = $('<span class="etryon-tryon-ready-cta"></span>');
 		cta.append($('<span class="etryon-tryon-ready-cta-text"></span>').text(text));
@@ -241,6 +263,7 @@
 
 	function clearGenerateBtnPreparingLabel(label, text) {
 		label.removeClass('etryon-generate-btn-label--preparing etryon-generate-btn-label--ready');
+		label.removeAttr('data-etryon-preparing-phase');
 		label.text(text);
 		tryBtnUiState = 'idle';
 	}
@@ -270,12 +293,13 @@
 		generateBtn.toggleClass('etryon-generate-ready', canTry);
 		var label = generateBtn.find('.etryon-tryon-generate-btn-label');
 		if (label.length) {
-			var nextUi = canTry ? 'ready' : 'preparing';
+			var preparingPhase = getPreparingPhase(elapsed);
+			var nextUi = canTry ? 'ready' : ('preparing-' + preparingPhase);
 			if (nextUi !== tryBtnUiState) {
 				if (canTry) {
 					setGenerateBtnReadyLabel(label, s);
 				} else {
-					setGenerateBtnPreparingLabel(label, s);
+					setGenerateBtnPreparingLabel(label, s, preparingPhase);
 				}
 				tryBtnUiState = nextUi;
 			}

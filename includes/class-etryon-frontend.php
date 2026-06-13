@@ -93,6 +93,7 @@ class Etryon_Frontend {
 				'recentPhotoBtn' => $this->get_text( 'etryon_text_recent_photo_btn', __( 'Use Recent Photo', 'etryon-virtual-try-on' ) ),
 				'generateNowBtn' => $this->get_text( 'etryon_text_generate_now_btn', __( 'Try it on now', 'etryon-virtual-try-on' ) ),
 				'preparingTryOn' => $this->get_text( 'etryon_text_preparing_tryon', __( 'Preparing try-on', 'etryon-virtual-try-on' ) ),
+				'processingImage' => $this->get_text( 'etryon_text_processing_image', __( 'Processing image', 'etryon-virtual-try-on' ) ),
 				'generatingHint' => $this->get_text( 'etryon_text_generating_hint', __( 'Usually 20–40 sec — your new look is on the way!', 'etryon-virtual-try-on' ) ),
 				'changePhoto' => $this->get_text( 'etryon_text_change_photo', __( 'Change photo', 'etryon-virtual-try-on' ) ),
 				'generating' => $this->get_text( 'etryon_text_generating', __( 'Generating…', 'etryon-virtual-try-on' ) ),

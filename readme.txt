@@ -6,7 +6,7 @@ Requires at least: 6.2
 Tested up to: 7.0
 Requires PHP: 7.4
 Requires Plugins: woocommerce
-Stable tag: 1.0.18
+Stable tag: 1.0.19
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -122,6 +122,11 @@ By default, uninstalling the plugin **does not** delete its options or custom da
 9. Images & Storage: upload limits, retention, and uninstall guidance.
 
 == Changelog ==
+
+= 1.0.19 =
+* Try-on button shows a clearer two-step wait state (image processing, then preparing try-on) with a loading indicator.
+* Smoother transition when the button becomes ready to generate.
+* Refined ready-state button styling.
 
 = 1.0.18 =
 * Significantly faster try-on generation—shoppers see results sooner with less waiting.
