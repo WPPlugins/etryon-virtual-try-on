@@ -575,7 +575,10 @@ class Etryon_Ajax {
 		if ( empty( $parts['scheme'] ) || ! in_array( strtolower( $parts['scheme'] ), array( 'http', 'https' ), true ) ) {
 			return false;
 		}
-		return ! empty( $parts['host'] );
+		if ( empty( $parts['host'] ) ) {
+			return false;
+		}
+		return false !== wp_http_validate_url( $url );
 	}
 
 	/**
@@ -678,14 +681,16 @@ class Etryon_Ajax {
 			$tmp = download_url( $garment_url, 30 );
 			if ( ! is_wp_error( $tmp ) ) {
 				$mime   = wp_get_image_mime( $tmp );
-				$mime   = $mime ? (string) $mime : 'image/jpeg';
-				$upload = $api->upload_garment_file(
-					$tmp,
-					basename( wp_parse_url( $garment_url, PHP_URL_PATH ) ?: 'garment.jpg' ),
-					$mime,
-					$product_id,
-					$variation_id
-				);
+				$upload = array();
+				if ( $mime && $this->is_allowed_garment_mime( $mime ) ) {
+					$upload = $api->upload_garment_file(
+						$tmp,
+						basename( wp_parse_url( $garment_url, PHP_URL_PATH ) ?: 'garment.jpg' ),
+						(string) $mime,
+						$product_id,
+						$variation_id
+					);
+				}
 				wp_delete_file( $tmp );
 				if ( ! empty( $upload['url'] ) ) {
 					$url = (string) $upload['url'];
@@ -1659,6 +1664,23 @@ class Etryon_Ajax {
 	}
 
 	/**
+	 * Verify the uploaded file contains an allowed image, independent of its name.
+	 *
+	 * @param array $file $_FILES item.
+	 * @return string Validated MIME type, or an empty string.
+	 */
+	private function validate_uploaded_image_mime( $file ) {
+		if ( empty( $file['tmp_name'] ) || ! is_readable( $file['tmp_name'] ) ) {
+			return '';
+		}
+		$mime = wp_get_image_mime( $file['tmp_name'] );
+		if ( ! $mime || ! $this->is_allowed_garment_mime( $mime ) ) {
+			return '';
+		}
+		return (string) $mime;
+	}
+
+	/**
 	 * Handle photo upload: validate, normalize, store on Etryon (Supabase), return signed URL.
 	 */
 	public function upload_photo() {
@@ -1678,6 +1700,11 @@ class Etryon_Ajax {
 		if ( ! in_array( $ext, $allowed, true ) ) {
 			wp_send_json_error( array( 'message' => __( 'File type not allowed.', 'etryon-virtual-try-on' ) ) );
 		}
+		$validated_mime = $this->validate_uploaded_image_mime( $file );
+		if ( '' === $validated_mime ) {
+			wp_send_json_error( array( 'message' => __( 'File type not allowed.', 'etryon-virtual-try-on' ) ) );
+		}
+		$file['type'] = $validated_mime;
 
 		$normalized = $this->normalize_upload_file( $file );
 		$file       = $normalized['file'];

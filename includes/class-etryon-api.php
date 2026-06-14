@@ -112,30 +112,7 @@ class Etryon_Api {
 	 * @return array{ valid: bool, error?: string, email?: string, plan?: string, plan_id?: string, billing_cycle?: string, unit_amount_usd?: float }
 	 */
 	public function validate_key() {
-		$key = $this->get_api_key();
-		if ( empty( $key ) ) {
-			return array( 'valid' => false, 'error' => __( 'API key is not set.', 'etryon-virtual-try-on' ) );
-		}
-
-		$response = $this->request( 'GET', 'v1/account' );
-		if ( 200 !== $response['code'] || empty( $response['body']['account'] ) ) {
-			$error_msg = isset( $response['body']['error']['message'] ) ? (string) $response['body']['error']['message'] : __( 'Failed to validate API key.', 'etryon-virtual-try-on' );
-			return array(
-				'valid' => false,
-				'error' => $error_msg,
-			);
-		}
-
-		$account = $response['body']['account'];
-
-		return array(
-			'valid'           => true,
-			'email'           => isset( $account['email'] ) ? (string) $account['email'] : '',
-			'plan'            => isset( $account['plan_name'] ) ? (string) $account['plan_name'] : '',
-			'plan_id'         => isset( $account['plan_id'] ) ? (string) $account['plan_id'] : '',
-			'billing_cycle'   => isset( $account['billing_cycle'] ) ? (string) $account['billing_cycle'] : '',
-			'unit_amount_usd' => isset( $account['unit_amount_usd'] ) ? (float) $account['unit_amount_usd'] : 0.0,
-		);
+		return $this->validate_key_value( $this->get_api_key() );
 	}
 
 	/**
@@ -161,7 +138,16 @@ class Etryon_Api {
 		}
 
 		$account = $response['body']['account'];
+		return $this->account_validation_result( $account );
+	}
 
+	/**
+	 * Normalize the account payload returned by the API.
+	 *
+	 * @param array $account Account response.
+	 * @return array{ valid: bool, email: string, plan: string, plan_id: string, billing_cycle: string, unit_amount_usd: float }
+	 */
+	private function account_validation_result( $account ) {
 		return array(
 			'valid'           => true,
 			'email'           => isset( $account['email'] ) ? (string) $account['email'] : '',
@@ -541,59 +527,22 @@ class Etryon_Api {
 	 * @return array{ url?: string, session_id?: string, error?: string }
 	 */
 	public function upload_photo_file( $file_path, $filename, $mime_type, $session_id ) {
-		$key = $this->get_api_key();
-		if ( empty( $key ) ) {
-			return array( 'error' => __( 'API key is not set.', 'etryon-virtual-try-on' ) );
-		}
-		if ( ! is_readable( $file_path ) ) {
-			return array( 'error' => __( 'Upload failed.', 'etryon-virtual-try-on' ) );
-		}
-
-		$base = apply_filters( 'etryon_api_base_url', $this->base_url );
-		$url  = rtrim( $base, '/' ) . '/v1/wordpress/upload_photo';
-		$timeout_seconds = (int) apply_filters( 'etryon_api_upload_timeout_seconds', 90 );
-		if ( $timeout_seconds < 15 ) {
-			$timeout_seconds = 15;
-		}
-
-		// JSON + base64: multipart from wp_remote_post is not reliably parsed by Supabase Edge Functions.
-		$file_data = file_get_contents( $file_path );
-		if ( false === $file_data ) {
-			return array( 'error' => __( 'Upload failed.', 'etryon-virtual-try-on' ) );
-		}
-
 		$payload = array(
 			'session_id'     => (string) $session_id,
 			'content_type'   => $mime_type ? (string) $mime_type : 'image/jpeg',
-			'content_base64' => base64_encode( $file_data ),
 		);
-
-		$response = wp_remote_post(
-			$url,
-			array(
-				'method'  => 'POST',
-				'headers' => array(
-					'Authorization' => 'Bearer ' . $key,
-					'Content-Type'  => 'application/json; charset=utf-8',
-					'X-Site-Domain' => $this->get_site_domain(),
-					'X-Source'      => 'wordpress_plugin',
-				),
-				'body'    => wp_json_encode( $payload ),
-				'timeout' => $timeout_seconds,
-			)
+		$result = $this->upload_file_request(
+			$file_path,
+			'v1/wordpress/upload_photo',
+			$payload,
+			__( 'Upload failed.', 'etryon-virtual-try-on' ),
+			__( 'Upload failed.', 'etryon-virtual-try-on' )
 		);
-
-		if ( is_wp_error( $response ) ) {
-			return array( 'error' => $response->get_error_message() );
+		if ( isset( $result['error'] ) ) {
+			return $result;
 		}
-
-		$code = (int) wp_remote_retrieve_response_code( $response );
-		$decoded = json_decode( wp_remote_retrieve_body( $response ), true );
-		if ( ! is_array( $decoded ) ) {
-			$decoded = array();
-		}
-
-		if ( $code < 200 || $code >= 300 || empty( $decoded['url'] ) ) {
+		$decoded = $result['body'];
+		if ( empty( $decoded['url'] ) ) {
 			$error_msg = isset( $decoded['error']['message'] ) ? (string) $decoded['error']['message'] : __( 'Upload failed.', 'etryon-virtual-try-on' );
 			return array( 'error' => $error_msg );
 		}
@@ -615,33 +564,60 @@ class Etryon_Api {
 	 * @return array{ url?: string, error?: string }
 	 */
 	public function upload_garment_file( $file_path, $filename, $mime_type, $product_id, $variation_id = 0 ) {
+		$payload = array(
+			'product_id'   => max( 0, (int) $product_id ),
+			'variation_id' => max( 0, (int) $variation_id ),
+			'content_type' => $mime_type ? (string) $mime_type : 'image/jpeg',
+		);
+		$result = $this->upload_file_request(
+			$file_path,
+			'v1/wordpress/upload_garment',
+			$payload,
+			__( 'Garment image not found.', 'etryon-virtual-try-on' ),
+			__( 'Garment upload failed.', 'etryon-virtual-try-on' )
+		);
+		if ( isset( $result['error'] ) ) {
+			return $result;
+		}
+		$decoded = $result['body'];
+		if ( empty( $decoded['url'] ) ) {
+			$error_msg = isset( $decoded['error']['message'] ) ? (string) $decoded['error']['message'] : __( 'Garment upload failed.', 'etryon-virtual-try-on' );
+			return array( 'error' => $error_msg );
+		}
+
+		return array( 'url' => (string) $decoded['url'] );
+	}
+
+	/**
+	 * Send a local image to an Etryon upload endpoint.
+	 *
+	 * @param string $file_path    Local file path.
+	 * @param string $route        API route without a leading slash.
+	 * @param array  $payload      Endpoint-specific fields.
+	 * @param string $file_error   Error returned when the file cannot be read.
+	 * @param string $upload_error Error returned when the endpoint rejects the upload.
+	 * @return array{ body?: array, error?: string }
+	 */
+	private function upload_file_request( $file_path, $route, $payload, $file_error, $upload_error ) {
 		$key = $this->get_api_key();
 		if ( empty( $key ) ) {
 			return array( 'error' => __( 'API key is not set.', 'etryon-virtual-try-on' ) );
 		}
 		if ( ! is_readable( $file_path ) ) {
-			return array( 'error' => __( 'Garment image not found.', 'etryon-virtual-try-on' ) );
-		}
-
-		$base = apply_filters( 'etryon_api_base_url', $this->base_url );
-		$url  = rtrim( $base, '/' ) . '/v1/wordpress/upload_garment';
-		$timeout_seconds = (int) apply_filters( 'etryon_api_upload_timeout_seconds', 90 );
-		if ( $timeout_seconds < 15 ) {
-			$timeout_seconds = 15;
+			return array( 'error' => $file_error );
 		}
 
 		$file_data = file_get_contents( $file_path );
 		if ( false === $file_data ) {
-			return array( 'error' => __( 'Garment image not found.', 'etryon-virtual-try-on' ) );
+			return array( 'error' => $file_error );
 		}
 
-		$payload = array(
-			'product_id'       => max( 0, (int) $product_id ),
-			'variation_id'     => max( 0, (int) $variation_id ),
-			'content_type'     => $mime_type ? (string) $mime_type : 'image/jpeg',
-			'content_base64'   => base64_encode( $file_data ),
-		);
+		$base = apply_filters( 'etryon_api_base_url', $this->base_url );
+		$url  = rtrim( $base, '/' ) . '/' . ltrim( $route, '/' );
+		$timeout_seconds = max( 15, (int) apply_filters( 'etryon_api_upload_timeout_seconds', 90 ) );
+		$payload['content_base64'] = base64_encode( $file_data );
 
+		// JSON + base64: multipart is not reliably parsed by Supabase Edge Functions.
 		$response = wp_remote_post(
 			$url,
 			array(
@@ -666,13 +642,12 @@ class Etryon_Api {
 		if ( ! is_array( $decoded ) ) {
 			$decoded = array();
 		}
-
-		if ( $code < 200 || $code >= 300 || empty( $decoded['url'] ) ) {
-			$error_msg = isset( $decoded['error']['message'] ) ? (string) $decoded['error']['message'] : __( 'Garment upload failed.', 'etryon-virtual-try-on' );
+		if ( $code < 200 || $code >= 300 ) {
+			$error_msg = isset( $decoded['error']['message'] ) ? (string) $decoded['error']['message'] : $upload_error;
 			return array( 'error' => $error_msg );
 		}
 
-		return array( 'url' => (string) $decoded['url'] );
+		return array( 'body' => $decoded );
 	}
 
 	/**

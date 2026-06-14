@@ -6,7 +6,7 @@ Requires at least: 6.2
 Tested up to: 7.0
 Requires PHP: 7.4
 Requires Plugins: woocommerce
-Stable tag: 1.0.19
+Stable tag: 1.0.20
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -122,6 +122,12 @@ By default, uninstalling the plugin **does not** delete its options or custom da
 9. Images & Storage: upload limits, retention, and uninstall guidance.
 
 == Changelog ==
+
+= 1.0.20 =
+* Strengthened image upload validation to reject files that are not genuine supported images.
+* Restricted remote garment downloads to public HTTP URLs to protect private network resources.
+* Improved reliability of product image preparation and upload handling.
+* Reduced duplicate API upload code without changing the storefront workflow.
 
 = 1.0.19 =
 * Try-on button shows a clearer two-step wait state (image processing, then preparing try-on) with a loading indicator.
