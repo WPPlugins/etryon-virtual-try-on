@@ -255,6 +255,98 @@ if ( ! defined( 'ABSPATH' ) ) {
 									</label>
 								<?php endforeach; ?>
 							</div>
+
+							<div class="etryon-admin-rule-panel">
+								<?php $category_background_rules_enabled = ! empty( $background_category_rules ); ?>
+								<div class="etryon-admin-switch <?php echo $category_background_rules_enabled ? 'is-active' : ''; ?>" data-etryon-switch>
+									<div class="etryon-admin-switch__meta">
+										<div class="etryon-admin-switch__label"><?php esc_html_e( 'Category-specific backgrounds', 'etryon-virtual-try-on' ); ?></div>
+										<div class="etryon-admin-switch__hint"><?php esc_html_e( 'Optional. A matching product category overrides the global background pool. Multiple selected backgrounds are randomized.', 'etryon-virtual-try-on' ); ?></div>
+									</div>
+									<input class="etryon-admin-hidden-input" type="hidden" value="<?php echo $category_background_rules_enabled ? '1' : '0'; ?>" data-etryon-switch-input data-etryon-toggle-source="etryon-category-background-rules" />
+									<button class="etryon-admin-switch__button" type="button" role="switch" aria-checked="<?php echo $category_background_rules_enabled ? 'true' : 'false'; ?>" data-etryon-switch-button></button>
+								</div>
+								<input class="etryon-admin-hidden-input" type="hidden" name="etryon_background_category_rules[0][]" value="" />
+								<div data-etryon-toggle-target="etryon-category-background-rules" data-etryon-toggle-value="1" <?php echo $category_background_rules_enabled ? '' : 'hidden'; ?>>
+									<?php if ( empty( $product_categories ) ) : ?>
+										<p class="etryon-admin-empty"><?php esc_html_e( 'No product categories found yet.', 'etryon-virtual-try-on' ); ?></p>
+									<?php else : ?>
+										<div class="etryon-admin-rule-list">
+											<?php foreach ( $product_categories as $category ) : ?>
+												<?php
+												$category_id = (int) $category->term_id;
+												$rule_keys   = isset( $background_category_rules[ (string) $category_id ] ) ? (array) $background_category_rules[ (string) $category_id ] : array();
+												$rule_set    = array_flip( $rule_keys );
+												?>
+												<div class="etryon-admin-bg-rule">
+													<div class="etryon-admin-bg-rule__target">
+														<strong><?php echo esc_html( $category->name ); ?></strong>
+														<span>#<?php echo esc_html( (string) $category_id ); ?></span>
+													</div>
+													<div class="etryon-admin-bg-rule__choices">
+														<?php foreach ( $bg_options_data as $val => $meta ) : ?>
+															<?php
+															$label       = isset( $meta['label'] ) ? (string) $meta['label'] : (string) $val;
+															$is_selected = isset( $rule_set[ $val ] );
+															?>
+															<label class="etryon-admin-bg-chip <?php echo $is_selected ? 'is-selected' : ''; ?>">
+																<input type="checkbox" name="etryon_background_category_rules[<?php echo esc_attr( (string) $category_id ); ?>][]" value="<?php echo esc_attr( $val ); ?>" <?php checked( $is_selected ); ?> />
+																<span><?php echo esc_html( $label ); ?></span>
+															</label>
+														<?php endforeach; ?>
+													</div>
+												</div>
+											<?php endforeach; ?>
+										</div>
+									<?php endif; ?>
+								</div>
+							</div>
+
+							<div class="etryon-admin-rule-panel">
+								<?php $product_background_rules_enabled = ! empty( $background_product_rules ); ?>
+								<div class="etryon-admin-switch <?php echo $product_background_rules_enabled ? 'is-active' : ''; ?>" data-etryon-switch>
+									<div class="etryon-admin-switch__meta">
+										<div class="etryon-admin-switch__label"><?php esc_html_e( 'Product-specific backgrounds', 'etryon-virtual-try-on' ); ?></div>
+										<div class="etryon-admin-switch__hint"><?php esc_html_e( 'Highest priority. Product rules override category rules and the global background pool.', 'etryon-virtual-try-on' ); ?></div>
+									</div>
+									<input class="etryon-admin-hidden-input" type="hidden" value="<?php echo $product_background_rules_enabled ? '1' : '0'; ?>" data-etryon-switch-input data-etryon-toggle-source="etryon-product-background-rules" />
+									<button class="etryon-admin-switch__button" type="button" role="switch" aria-checked="<?php echo $product_background_rules_enabled ? 'true' : 'false'; ?>" data-etryon-switch-button></button>
+								</div>
+								<input class="etryon-admin-hidden-input" type="hidden" name="etryon_background_product_rules[0][]" value="" />
+								<div data-etryon-toggle-target="etryon-product-background-rules" data-etryon-toggle-value="1" <?php echo $product_background_rules_enabled ? '' : 'hidden'; ?>>
+									<?php if ( empty( $products_for_settings ) ) : ?>
+										<p class="etryon-admin-empty"><?php esc_html_e( 'No published products found.', 'etryon-virtual-try-on' ); ?></p>
+									<?php else : ?>
+										<div class="etryon-admin-rule-list">
+											<?php foreach ( $products_for_settings as $product_item ) : ?>
+												<?php
+												$product_id = (int) $product_item['id'];
+												$rule_keys  = isset( $background_product_rules[ (string) $product_id ] ) ? (array) $background_product_rules[ (string) $product_id ] : array();
+												$rule_set   = array_flip( $rule_keys );
+												?>
+												<div class="etryon-admin-bg-rule">
+													<div class="etryon-admin-bg-rule__target">
+														<strong><?php echo esc_html( $product_item['title'] ); ?></strong>
+														<span>#<?php echo esc_html( (string) $product_id ); ?></span>
+													</div>
+													<div class="etryon-admin-bg-rule__choices">
+														<?php foreach ( $bg_options_data as $val => $meta ) : ?>
+															<?php
+															$label       = isset( $meta['label'] ) ? (string) $meta['label'] : (string) $val;
+															$is_selected = isset( $rule_set[ $val ] );
+															?>
+															<label class="etryon-admin-bg-chip <?php echo $is_selected ? 'is-selected' : ''; ?>">
+																<input type="checkbox" name="etryon_background_product_rules[<?php echo esc_attr( (string) $product_id ); ?>][]" value="<?php echo esc_attr( $val ); ?>" <?php checked( $is_selected ); ?> />
+																<span><?php echo esc_html( $label ); ?></span>
+															</label>
+														<?php endforeach; ?>
+													</div>
+												</div>
+											<?php endforeach; ?>
+										</div>
+									<?php endif; ?>
+								</div>
+							</div>
 						</div>
 
 						<div class="etryon-admin-vip-block">

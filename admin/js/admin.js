@@ -261,6 +261,16 @@
     syncBgCardState();
   });
 
+  document.querySelectorAll('.etryon-admin-bg-chip input[type="checkbox"]').forEach(function (input) {
+    function syncBgChipState() {
+      var chip = input.closest('.etryon-admin-bg-chip');
+      if (!chip) return;
+      chip.classList.toggle('is-selected', !!input.checked);
+    }
+    input.addEventListener('change', syncBgChipState);
+    syncBgChipState();
+  });
+
   var tsRoot = document.querySelector('[data-etryon-text-styles]');
   if (tsRoot) {
     try {

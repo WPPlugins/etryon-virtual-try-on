@@ -1275,7 +1275,7 @@ class Etryon_Ajax {
 		}
 		$garment_url = isset( $garment['url'] ) ? (string) $garment['url'] : $garment_url;
 
-		$background_choice = Etryon_Settings::get_instance()->pick_background_key_for_generation();
+		$background_choice = Etryon_Settings::get_instance()->pick_background_key_for_generation( $product_id );
 
 		$result = $api->create_task(
 			array(

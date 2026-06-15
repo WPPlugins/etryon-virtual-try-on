@@ -13,6 +13,8 @@ class Etryon_Settings {
 
 	private static $instance = null;
 	private const TS_TABS = array( 'button', 'general', 'home', 'upload', 'generating', 'result', 'history' );
+	private $background_options_data_cache = null;
+	private $allowed_background_keys_cache = null;
 
 	public static function get_instance() {
 		if ( null === self::$instance ) {
@@ -104,7 +106,25 @@ class Etryon_Settings {
 	 *
 	 * @return string
 	 */
-	public function pick_background_key_for_generation() {
+	public function pick_background_key_for_generation( $product_id = 0 ) {
+		$product_id = absint( $product_id );
+		if ( $product_id ) {
+			$product_rules = $this->sanitize_background_rule_map( get_option( 'etryon_background_product_rules', array() ) );
+			if ( isset( $product_rules[ (string) $product_id ] ) ) {
+				return $this->pick_from_background_keys( $product_rules[ (string) $product_id ] );
+			}
+
+			$category_rules = $this->sanitize_background_rule_map( get_option( 'etryon_background_category_rules', array() ) );
+			if ( ! empty( $category_rules ) ) {
+				$category_ids = $this->get_product_category_ids_for_background_rules( $product_id );
+				foreach ( $category_rules as $category_id => $keys ) {
+					if ( in_array( (int) $category_id, $category_ids, true ) ) {
+						return $this->pick_from_background_keys( $keys );
+					}
+				}
+			}
+		}
+
 		$raw  = get_option( 'etryon_vip_background_keys', null );
 		$keys = array();
 		if ( is_array( $raw ) ) {
@@ -162,13 +182,85 @@ class Etryon_Settings {
 		return $out;
 	}
 
+	public function sanitize_background_rule_map( $value ) {
+		if ( ! is_array( $value ) ) {
+			return array();
+		}
+		$out = array();
+		foreach ( $value as $raw_id => $keys ) {
+			$id = absint( $raw_id );
+			if ( ! $id ) {
+				continue;
+			}
+			if ( ! is_array( $keys ) ) {
+				$keys = array( $keys );
+			}
+			$sanitized = array();
+			foreach ( $keys as $key ) {
+				$key = $this->sanitize_background_key( (string) $key );
+				if ( null !== $key ) {
+					$sanitized[] = $key;
+				}
+			}
+			$sanitized = array_values( array_unique( $sanitized ) );
+			if ( ! empty( $sanitized ) ) {
+				$out[ (string) $id ] = $sanitized;
+			}
+		}
+		return $out;
+	}
+
+	private function pick_from_background_keys( $keys ) {
+		$keys = $this->sanitize_background_vip_keys( $keys );
+		if ( 1 === count( $keys ) ) {
+			return $keys[0];
+		}
+		return $keys[ array_rand( $keys ) ];
+	}
+
+	private function get_product_category_ids_for_background_rules( $product_id ) {
+		$product_id = absint( $product_id );
+		if ( ! $product_id || ! taxonomy_exists( 'product_cat' ) ) {
+			return array();
+		}
+		$ids = wp_get_post_terms(
+			$product_id,
+			'product_cat',
+			array(
+				'fields' => 'ids',
+			)
+		);
+		if ( is_wp_error( $ids ) || ! is_array( $ids ) ) {
+			return array();
+		}
+		return array_values( array_filter( array_map( 'absint', $ids ) ) );
+	}
+
 	/**
 	 * Allowed background keys for settings (from Etryon API list + local fallbacks).
 	 *
 	 * @return string[]
 	 */
 	private function get_allowed_background_keys() {
-		return array_keys( $this->get_background_options_data() );
+		if ( null !== $this->allowed_background_keys_cache ) {
+			return $this->allowed_background_keys_cache;
+		}
+		$this->allowed_background_keys_cache = array(
+			'keep',
+			'product',
+			'sunny_urban_terrace',
+			'serene_country_garden',
+			'sunny_tropical_beach',
+			'urban_casual_street',
+			'infinite_pool_sunset_soiree',
+			'minimalist_modern_living',
+			'cozy_classical_study',
+			'penthouse_executive_lounge',
+			'garment',
+			'hotel',
+			'beach',
+		);
+		return $this->allowed_background_keys_cache;
 	}
 
 	/**
@@ -177,14 +269,23 @@ class Etryon_Settings {
 	 * @return array<string, array{ label: string, preview: string }>
 	 */
 	private function get_background_options_data() {
-		$api = new Etryon_Api();
+		if ( null !== $this->background_options_data_cache ) {
+			return $this->background_options_data_cache;
+		}
 		$data = array(
 			'keep' => array(
 				'label'   => __( 'Keep Original Background', 'etryon-virtual-try-on' ),
 				'preview' => '',
 			),
 		);
-		$bg_resp = $api->get_backgrounds();
+		$bg_resp = get_transient( 'etryon_background_options_data' );
+		if ( ! is_array( $bg_resp ) ) {
+			$api     = new Etryon_Api();
+			$bg_resp = $api->get_backgrounds();
+			if ( ! empty( $bg_resp['items'] ) && is_array( $bg_resp['items'] ) ) {
+				set_transient( 'etryon_background_options_data', $bg_resp, HOUR_IN_SECONDS );
+			}
+		}
 		$items   = isset( $bg_resp['items'] ) && is_array( $bg_resp['items'] ) ? $bg_resp['items'] : array();
 		if ( ! empty( $items ) ) {
 			foreach ( $items as $it ) {
@@ -200,16 +301,40 @@ class Etryon_Settings {
 				);
 			}
 		} else {
-			$data['garment'] = array(
-				'label'   => __( 'Reference product image background', 'etryon-virtual-try-on' ),
+			$data['product'] = array(
+				'label'   => __( 'Product Image Inspired Background', 'etryon-virtual-try-on' ),
 				'preview' => '',
 			);
-			$data['hotel'] = array(
-				'label'   => __( 'Luxury hotel suite', 'etryon-virtual-try-on' ),
+			$data['sunny_urban_terrace'] = array(
+				'label'   => __( 'Sunny Urban Terrace', 'etryon-virtual-try-on' ),
 				'preview' => '',
 			);
-			$data['beach'] = array(
-				'label'   => __( 'Beach', 'etryon-virtual-try-on' ),
+			$data['serene_country_garden'] = array(
+				'label'   => __( 'Serene Country Garden', 'etryon-virtual-try-on' ),
+				'preview' => '',
+			);
+			$data['sunny_tropical_beach'] = array(
+				'label'   => __( 'Sunny Tropical Beach', 'etryon-virtual-try-on' ),
+				'preview' => '',
+			);
+			$data['urban_casual_street'] = array(
+				'label'   => __( 'Urban Casual Street', 'etryon-virtual-try-on' ),
+				'preview' => '',
+			);
+			$data['infinite_pool_sunset_soiree'] = array(
+				'label'   => __( 'Infinite Pool Sunset Soiree', 'etryon-virtual-try-on' ),
+				'preview' => '',
+			);
+			$data['minimalist_modern_living'] = array(
+				'label'   => __( 'Minimalist Modern Apartment Living Room', 'etryon-virtual-try-on' ),
+				'preview' => '',
+			);
+			$data['cozy_classical_study'] = array(
+				'label'   => __( 'Cozy Classical Study', 'etryon-virtual-try-on' ),
+				'preview' => '',
+			);
+			$data['penthouse_executive_lounge'] = array(
+				'label'   => __( 'Penthouse Executive Lounge', 'etryon-virtual-try-on' ),
 				'preview' => '',
 			);
 		}
@@ -226,7 +351,8 @@ class Etryon_Settings {
 				}
 			}
 		}
-		return $data;
+		$this->background_options_data_cache = $data;
+		return $this->background_options_data_cache;
 	}
 
 	private function get_text_option_keys() {
@@ -385,6 +511,8 @@ class Etryon_Settings {
 
 		register_setting( 'etryon_generation_output', 'etryon_aspect_ratio', array( 'default' => '1:1', 'sanitize_callback' => 'sanitize_text_field' ) );
 		register_setting( 'etryon_generation_output', 'etryon_vip_background_keys', array( 'default' => array( 'keep' ), 'sanitize_callback' => array( $this, 'sanitize_background_vip_keys' ) ) );
+		register_setting( 'etryon_generation_output', 'etryon_background_category_rules', array( 'default' => array(), 'sanitize_callback' => array( $this, 'sanitize_background_rule_map' ) ) );
+		register_setting( 'etryon_generation_output', 'etryon_background_product_rules', array( 'default' => array(), 'sanitize_callback' => array( $this, 'sanitize_background_rule_map' ) ) );
 		register_setting( 'etryon_generation_output', 'etryon_beauty_enabled', array( 'default' => '0', 'sanitize_callback' => array( $this, 'sanitize_beauty_enabled' ) ) );
 		register_setting( 'etryon_storage', 'etryon_upload_allowed_types', array( 'default' => 'jpg,jpeg,png,webp', 'sanitize_callback' => 'sanitize_text_field' ) );
 		register_setting( 'etryon_storage', 'etryon_upload_max_bytes', array( 'default' => 5242880, 'sanitize_callback' => 'absint' ) );
@@ -544,6 +672,8 @@ class Etryon_Settings {
 		$aspect_ratio        = get_option( 'etryon_aspect_ratio', '1:1' );
 		$beauty              = (int) get_option( 'etryon_beauty_enabled', 0 );
 		$vip_background_keys = $this->get_background_keys_for_generation();
+		$background_category_rules = $this->sanitize_background_rule_map( get_option( 'etryon_background_category_rules', array() ) );
+		$background_product_rules  = $this->sanitize_background_rule_map( get_option( 'etryon_background_product_rules', array() ) );
 		$product_scope = $this->get_product_scope_value();
 		$enabled_category_ids = $this->sanitize_id_list( get_option( 'etryon_enabled_category_ids', array() ) );
 		$enabled_product_ids  = $this->sanitize_id_list( get_option( 'etryon_enabled_product_ids', array() ) );
