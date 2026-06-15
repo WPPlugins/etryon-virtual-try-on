@@ -49,6 +49,8 @@ class Etryon_Ajax {
 		add_action( 'wp_ajax_nopriv_etryon_finalize_create', array( $this, 'finalize_create_loopback' ) );
 		add_action( 'wp_ajax_etryon_check_tryon_allowed', array( $this, 'check_tryon_allowed' ) );
 		add_action( 'wp_ajax_nopriv_etryon_check_tryon_allowed', array( $this, 'check_tryon_allowed' ) );
+		add_action( 'wp_ajax_etryon_track_event', array( $this, 'track_event' ) );
+		add_action( 'wp_ajax_nopriv_etryon_track_event', array( $this, 'track_event' ) );
 		add_action( 'etryon_finalize_create_task', array( __CLASS__, 'run_finalize_create_task_event' ), 10, 2 );
 	}
 
@@ -56,6 +58,48 @@ class Etryon_Ajax {
 		if ( ! check_ajax_referer( 'etryon_tryon', 'nonce', false ) ) {
 			wp_send_json_error( array( 'message' => __( 'Invalid security token.', 'etryon-virtual-try-on' ) ) );
 		}
+	}
+
+	/**
+	 * Store one anonymous storefront funnel event.
+	 */
+	public function track_event() {
+		$this->verify_nonce();
+		$allowed = array(
+			'button_impression',
+			'button_click',
+			'modal_open',
+			'upload_success',
+			'generation_started',
+			'generation_succeeded',
+			'generation_failed',
+			'add_to_cart',
+			'view_cart',
+		);
+		$event_name = isset( $_POST['event_name'] ) ? sanitize_key( wp_unslash( $_POST['event_name'] ) ) : '';
+		$event_id   = isset( $_POST['event_id'] ) ? sanitize_text_field( wp_unslash( $_POST['event_id'] ) ) : '';
+		if ( ! in_array( $event_name, $allowed, true ) || '' === $event_id || strlen( $event_id ) > 64 ) {
+			wp_send_json_error( array( 'message' => __( 'Invalid analytics event.', 'etryon-virtual-try-on' ) ), 400 );
+		}
+
+		global $wpdb;
+		$table = Etryon_DB::table_analytics_events();
+		$wpdb->query(
+			$wpdb->prepare(
+				'INSERT IGNORE INTO %i (event_id, event_name, session_id, product_id, variation_id, task_id, amount, currency, occurred_at) VALUES (%s, %s, %s, %d, %d, %s, %f, %s, %s)',
+				$table,
+				$event_id,
+				$event_name,
+				isset( $_POST['session_id'] ) ? substr( sanitize_text_field( wp_unslash( $_POST['session_id'] ) ), 0, 64 ) : '',
+				isset( $_POST['product_id'] ) ? absint( $_POST['product_id'] ) : 0,
+				isset( $_POST['variation_id'] ) ? absint( $_POST['variation_id'] ) : 0,
+				isset( $_POST['task_id'] ) ? substr( sanitize_text_field( wp_unslash( $_POST['task_id'] ) ), 0, 64 ) : '',
+				isset( $_POST['amount'] ) ? max( 0, (float) wc_format_decimal( wp_unslash( $_POST['amount'] ) ) ) : 0,
+				isset( $_POST['currency'] ) ? substr( preg_replace( '/[^A-Z]/', '', strtoupper( sanitize_text_field( wp_unslash( $_POST['currency'] ) ) ) ), 0, 8 ) : '',
+				current_time( 'mysql', true )
+			)
+		);
+		wp_send_json_success( array( 'recorded' => true ) );
 	}
 
 	private function should_hide_backend_error( $message ) {
@@ -1580,6 +1624,7 @@ class Etryon_Ajax {
 		if ( ! $product ) {
 			wp_send_json_error( array( 'message' => __( 'Product not found.', 'etryon-virtual-try-on' ) ) );
 		}
+		$variation = null;
 		if ( $product->is_type( 'variable' ) ) {
 			if ( ! $variation_id ) {
 				wp_send_json_success( array( 'added' => false, 'need_variant' => true ) );
@@ -1589,9 +1634,17 @@ class Etryon_Ajax {
 				wp_send_json_error( array( 'message' => __( 'Invalid variation.', 'etryon-virtual-try-on' ), 'need_variant' => true ) );
 			}
 		}
+		$cart_product  = ! empty( $variation ) ? $variation : $product;
+		$display_price = (float) wc_get_price_to_display( $cart_product );
 		$cart_item_key = WC()->cart->add_to_cart( $product_id, 1, $variation_id );
 		if ( $cart_item_key ) {
-			wp_send_json_success( array( 'added' => true ) );
+			wp_send_json_success(
+				array(
+					'added'    => true,
+					'amount'   => $display_price,
+					'currency' => get_woocommerce_currency(),
+				)
+			);
 		}
 		wp_send_json_error( array( 'message' => __( 'Could not add to cart.', 'etryon-virtual-try-on' ) ) );
 	}

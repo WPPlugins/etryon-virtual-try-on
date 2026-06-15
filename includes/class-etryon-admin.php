@@ -226,6 +226,17 @@ class Etryon_Admin {
 		$jobs_total   = 0;
 		$jobs_today   = 0;
 		$jobs_month   = 0;
+		$business_metrics = array(
+			'weekly_tryons'                    => 0,
+			'success_rate'                     => 0.0,
+			'success_rate_trend'               => 0.0,
+			'average_generation_seconds'       => 0,
+			'post_tryon_add_to_cart'            => 0,
+			'estimated_conversion_contribution' => 0.0,
+			'add_to_cart_amount'                 => 0.0,
+			'add_to_cart_currency'               => '',
+			'funnel'                            => array(),
+		);
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only list pagination.
 		$recent_page  = isset( $_GET['paged'] ) ? absint( wp_unslash( $_GET['paged'] ) ) : 1;
 		$per_page     = 20;
@@ -270,6 +281,65 @@ class Etryon_Admin {
 				$row['product_title_short'] = $this->truncate_text( $product_title, 42 );
 			}
 			unset( $row );
+
+			$week_start = $now->modify( '-7 days' )->format( 'Y-m-d H:i:s' );
+			$average_seconds = $wpdb->get_var(
+				$wpdb->prepare(
+					"SELECT AVG(TIMESTAMPDIFF(SECOND, created_at, completed_at)) FROM %i WHERE user_acknowledged = 1 AND completed_at IS NOT NULL AND status IN ('succeeded', 'failed') AND created_at >= %s",
+					$table,
+					$week_start
+				)
+			);
+			$business_metrics['average_generation_seconds'] = null !== $average_seconds ? max( 0, (int) round( (float) $average_seconds ) ) : 0;
+		}
+
+		$analytics_table = Etryon_DB::table_analytics_events();
+		if ( $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $analytics_table ) ) === $analytics_table ) {
+			$event_rows = $wpdb->get_results(
+				$wpdb->prepare(
+					'SELECT event_name, SUM(CASE WHEN occurred_at >= %s THEN 1 ELSE 0 END) AS current_count, SUM(CASE WHEN occurred_at >= %s AND occurred_at < %s THEN 1 ELSE 0 END) AS previous_count FROM %i WHERE occurred_at >= %s GROUP BY event_name',
+					gmdate( 'Y-m-d H:i:s', time() - 7 * DAY_IN_SECONDS ),
+					gmdate( 'Y-m-d H:i:s', time() - 14 * DAY_IN_SECONDS ),
+					gmdate( 'Y-m-d H:i:s', time() - 7 * DAY_IN_SECONDS ),
+					$analytics_table,
+					gmdate( 'Y-m-d H:i:s', time() - 14 * DAY_IN_SECONDS )
+				),
+				ARRAY_A
+			);
+			$current_counts  = array();
+			$previous_counts = array();
+			foreach ( $event_rows as $event_row ) {
+				$name                     = (string) $event_row['event_name'];
+				$current_counts[ $name ]  = (int) $event_row['current_count'];
+				$previous_counts[ $name ] = (int) $event_row['previous_count'];
+			}
+			$current_success  = (int) ( $current_counts['generation_succeeded'] ?? 0 );
+			$current_failed   = (int) ( $current_counts['generation_failed'] ?? 0 );
+			$previous_success = (int) ( $previous_counts['generation_succeeded'] ?? 0 );
+			$previous_failed  = (int) ( $previous_counts['generation_failed'] ?? 0 );
+			$current_total    = $current_success + $current_failed;
+			$previous_total   = $previous_success + $previous_failed;
+			$current_rate     = $current_total > 0 ? round( $current_success * 100 / $current_total, 1 ) : 0.0;
+			$previous_rate    = $previous_total > 0 ? round( $previous_success * 100 / $previous_total, 1 ) : 0.0;
+			$weekly_tryons    = (int) ( $current_counts['generation_started'] ?? 0 );
+			$add_to_cart      = (int) ( $current_counts['add_to_cart'] ?? 0 );
+			$cart_amount_row  = $wpdb->get_row(
+				$wpdb->prepare(
+					"SELECT COALESCE(SUM(amount), 0) AS amount, MAX(NULLIF(currency, '')) AS currency FROM %i WHERE event_name = 'add_to_cart' AND occurred_at >= %s",
+					$analytics_table,
+					gmdate( 'Y-m-d H:i:s', time() - 7 * DAY_IN_SECONDS )
+				),
+				ARRAY_A
+			);
+
+			$business_metrics['weekly_tryons']                     = $weekly_tryons;
+			$business_metrics['success_rate']                      = $current_rate;
+			$business_metrics['success_rate_trend']                = round( $current_rate - $previous_rate, 1 );
+			$business_metrics['post_tryon_add_to_cart']            = $add_to_cart;
+			$business_metrics['estimated_conversion_contribution'] = $current_success > 0 ? min( 100, round( $add_to_cart * 100 / $current_success, 1 ) ) : 0.0;
+			$business_metrics['add_to_cart_amount']                 = (float) ( $cart_amount_row['amount'] ?? 0 );
+			$business_metrics['add_to_cart_currency']               = (string) ( $cart_amount_row['currency'] ?? '' );
+			$business_metrics['funnel']                            = $current_counts;
 		}
 		// phpcs:enable WordPress.DB.DirectDatabaseQuery
 		$is_https = ( wp_parse_url( site_url(), PHP_URL_SCHEME ) === 'https' );

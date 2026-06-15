@@ -67,10 +67,28 @@ class Etryon_DB {
 			KEY usage_date (usage_date)
 		) $charset_collate;";
 
+		$sql_analytics = "CREATE TABLE {$prefix}etryon_analytics_events (
+			id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+			event_id VARCHAR(64) NOT NULL,
+			event_name VARCHAR(32) NOT NULL,
+			session_id VARCHAR(64) NOT NULL DEFAULT '',
+			product_id BIGINT UNSIGNED NOT NULL DEFAULT 0,
+			variation_id BIGINT UNSIGNED NOT NULL DEFAULT 0,
+			task_id VARCHAR(64) DEFAULT NULL,
+			amount DECIMAL(18,2) NOT NULL DEFAULT 0,
+			currency VARCHAR(8) NOT NULL DEFAULT '',
+			occurred_at DATETIME NOT NULL,
+			PRIMARY KEY (id),
+			UNIQUE KEY event_id (event_id),
+			KEY event_name_time (event_name, occurred_at),
+			KEY session_time (session_id, occurred_at)
+		) $charset_collate;";
+
 		require_once ABSPATH . 'wp-admin/includes/upgrade.php';
 		dbDelta( $sql_generations );
 		dbDelta( $sql_uploads );
 		dbDelta( $sql_daily_usage );
+		dbDelta( $sql_analytics );
 	}
 
 	/**
@@ -101,5 +119,15 @@ class Etryon_DB {
 	public static function table_daily_usage() {
 		global $wpdb;
 		return $wpdb->prefix . 'etryon_daily_usage';
+	}
+
+	/**
+	 * Get table name for anonymous storefront analytics.
+	 *
+	 * @return string
+	 */
+	public static function table_analytics_events() {
+		global $wpdb;
+		return $wpdb->prefix . 'etryon_analytics_events';
 	}
 }

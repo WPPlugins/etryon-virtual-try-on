@@ -6,7 +6,7 @@ Requires at least: 6.2
 Tested up to: 7.0
 Requires PHP: 7.4
 Requires Plugins: woocommerce
-Stable tag: 1.0.20
+Stable tag: 1.0.22
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -122,6 +122,13 @@ By default, uninstalling the plugin **does not** delete its options or custom da
 9. Images & Storage: upload limits, retention, and uninstall guidance.
 
 == Changelog ==
+
+= 1.0.22 =
+* Added storefront conversion funnel metrics and business performance dashboard refinements.
+* Improved dashboard card alignment and upload-success tracking for recent photos.
+
+= 1.0.21 =
+* Refined admin dashboard layout and storefront analytics reporting.
 
 = 1.0.20 =
 * Strengthened image upload validation to reject files that are not genuine supported images.

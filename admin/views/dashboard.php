@@ -133,24 +133,49 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 		</div>
 
+		<section class="etryon-admin-card etryon-business-dashboard" style="margin-top:20px;">
+			<div class="etryon-admin-card__head">
+				<h2 class="etryon-admin-card__title"><?php esc_html_e( 'Business performance', 'etryon-virtual-try-on' ); ?></h2>
+				<p class="etryon-admin-card__desc"><?php esc_html_e( 'Storefront try-on performance for the last 7 days.', 'etryon-virtual-try-on' ); ?></p>
+			</div>
+			<div class="etryon-admin-card__body">
+				<div class="etryon-admin-stats etryon-admin-stats--business">
+					<div class="etryon-admin-stat"><p class="etryon-admin-stat__label"><?php esc_html_e( 'Try-ons this week', 'etryon-virtual-try-on' ); ?></p><p class="etryon-admin-stat__value"><?php echo esc_html( (string) $business_metrics['weekly_tryons'] ); ?></p></div>
+					<div class="etryon-admin-stat"><p class="etryon-admin-stat__label"><?php esc_html_e( 'Success rate', 'etryon-virtual-try-on' ); ?></p><p class="etryon-admin-stat__value"><?php echo esc_html( number_format_i18n( (float) $business_metrics['success_rate'], 1 ) ); ?>%</p><p class="etryon-admin-stat__sub"><?php printf( esc_html__( '%s pts vs previous 7 days', 'etryon-virtual-try-on' ), esc_html( number_format_i18n( (float) $business_metrics['success_rate_trend'], 1 ) ) ); ?></p></div>
+					<div class="etryon-admin-stat"><p class="etryon-admin-stat__label"><?php esc_html_e( 'Average generation time', 'etryon-virtual-try-on' ); ?></p><p class="etryon-admin-stat__value"><?php echo esc_html( (string) $business_metrics['average_generation_seconds'] ); ?>s</p></div>
+					<div class="etryon-admin-stat"><p class="etryon-admin-stat__label"><?php esc_html_e( 'Post-try-on add to cart', 'etryon-virtual-try-on' ); ?></p><p class="etryon-admin-stat__value"><?php echo esc_html( (string) $business_metrics['post_tryon_add_to_cart'] ); ?></p></div>
+					<div class="etryon-admin-stat"><p class="etryon-admin-stat__label"><?php esc_html_e( 'Estimated conversion contribution', 'etryon-virtual-try-on' ); ?></p><p class="etryon-admin-stat__value"><?php echo esc_html( number_format_i18n( (float) $business_metrics['estimated_conversion_contribution'], 1 ) ); ?>%</p><p class="etryon-admin-stat__sub"><?php esc_html_e( 'Add-to-cart events divided by successful try-ons.', 'etryon-virtual-try-on' ); ?></p></div>
+					<?php
+					$cart_currency = $business_metrics['add_to_cart_currency'] ? (string) $business_metrics['add_to_cart_currency'] : get_woocommerce_currency();
+					$cart_value    = wp_strip_all_tags( wc_price( (float) $business_metrics['add_to_cart_amount'], array( 'currency' => $cart_currency ) ) );
+					?>
+					<div class="etryon-admin-stat"><p class="etryon-admin-stat__label"><?php esc_html_e( 'Post-try-on cart value', 'etryon-virtual-try-on' ); ?></p><p class="etryon-admin-stat__value"><?php echo esc_html( $cart_value ); ?></p><p class="etryon-admin-stat__sub"><?php esc_html_e( 'Total value added to cart after try-on in the last 7 days.', 'etryon-virtual-try-on' ); ?></p></div>
+				</div>
+				<?php
+				$funnel_labels = array(
+					'button_impression'    => __( 'Button impressions', 'etryon-virtual-try-on' ),
+					'button_click'         => __( 'Button clicks', 'etryon-virtual-try-on' ),
+					'modal_open'           => __( 'Modal opens', 'etryon-virtual-try-on' ),
+					'upload_success'       => __( 'Uploads completed', 'etryon-virtual-try-on' ),
+					'generation_started'   => __( 'Generation starts', 'etryon-virtual-try-on' ),
+					'generation_succeeded' => __( 'Generation successes', 'etryon-virtual-try-on' ),
+					'generation_failed'    => __( 'Generation failures', 'etryon-virtual-try-on' ),
+					'add_to_cart'          => __( 'Added to cart', 'etryon-virtual-try-on' ),
+					'view_cart'            => __( 'Cart views', 'etryon-virtual-try-on' ),
+				);
+				?>
+				<div class="etryon-funnel" aria-label="<?php esc_attr_e( 'Try-on conversion funnel', 'etryon-virtual-try-on' ); ?>">
+					<?php foreach ( $funnel_labels as $event_name => $event_label ) : ?>
+						<div class="etryon-funnel__step"><span><?php echo esc_html( $event_label ); ?></span><strong><?php echo esc_html( (string) ( $business_metrics['funnel'][ $event_name ] ?? 0 ) ); ?></strong></div>
+					<?php endforeach; ?>
+				</div>
+			</div>
+		</section>
+
 		<section class="etryon-admin-card" style="margin-top:20px;">
 			<div class="etryon-admin-card__head">
-				<h2 class="etryon-admin-card__title"><?php esc_html_e( 'Generation jobs', 'etryon-virtual-try-on' ); ?></h2>
-				<p class="etryon-admin-card__desc"><?php esc_html_e( 'View recent generation tasks for this site.', 'etryon-virtual-try-on' ); ?></p>
-				<div class="etryon-admin-stats etryon-admin-stats--compact" style="margin-top:14px;">
-					<div class="etryon-admin-stat">
-						<p class="etryon-admin-stat__label"><?php esc_html_e( 'Today', 'etryon-virtual-try-on' ); ?></p>
-						<p class="etryon-admin-stat__value"><?php echo esc_html( (string) ( $jobs_today ?? 0 ) ); ?></p>
-					</div>
-					<div class="etryon-admin-stat">
-						<p class="etryon-admin-stat__label"><?php esc_html_e( 'This month', 'etryon-virtual-try-on' ); ?></p>
-						<p class="etryon-admin-stat__value"><?php echo esc_html( (string) ( $jobs_month ?? 0 ) ); ?></p>
-					</div>
-					<div class="etryon-admin-stat">
-						<p class="etryon-admin-stat__label"><?php esc_html_e( 'Total', 'etryon-virtual-try-on' ); ?></p>
-						<p class="etryon-admin-stat__value"><?php echo esc_html( (string) ( $jobs_total ?? 0 ) ); ?></p>
-					</div>
-				</div>
+				<h2 class="etryon-admin-card__title"><?php esc_html_e( 'Recent try-ons', 'etryon-virtual-try-on' ); ?></h2>
+				<p class="etryon-admin-card__desc"><?php esc_html_e( 'Customer-facing status first; identifiers and raw errors are under Technical details.', 'etryon-virtual-try-on' ); ?></p>
 			</div>
 			<div class="etryon-admin-card__body">
 				<?php if ( empty( $recent ) ) : ?>
@@ -162,19 +187,20 @@ if ( ! defined( 'ABSPATH' ) ) {
 							<div class="etryon-admin-list__row">
 								<div>
 									<div class="etryon-admin-list__label" title="<?php echo esc_attr( (string) ( $row['product_title_full'] ?? '' ) ); ?>"><?php echo esc_html( (string) ( $row['product_title_short'] ?? '' ) ); ?></div>
-									<div class="etryon-admin-list__meta"><?php echo esc_html__( 'Task ID', 'etryon-virtual-try-on' ); ?>: <code><?php echo esc_html( $row['task_id'] ); ?></code></div>
 								</div>
 								<div class="etryon-admin-list__meta"><?php echo esc_html( $row['created_at'] ); ?></div>
 								<div><span class="etryon-admin-status <?php echo esc_attr( $status_class ); ?>"><?php echo esc_html( $row['status'] ); ?></span></div>
 								<div>
 									<?php if ( ! empty( $row['result_image_url'] ) ) : ?>
 										<button type="button" class="etryon-admin-btn" data-etryon-image-open data-image-url="<?php echo esc_url( $row['result_image_url'] ); ?>"><?php esc_html_e( 'View result', 'etryon-virtual-try-on' ); ?></button>
-									<?php elseif ( ! empty( $row['error_message'] ) ) : ?>
-										<button type="button" class="etryon-admin-btn" data-etryon-error-open><?php esc_html_e( 'View error', 'etryon-virtual-try-on' ); ?></button>
-										<div class="etryon-admin-hidden-error" hidden><?php echo esc_html( $row['error_message'] ); ?></div>
-									<?php else : ?>
+									<?php elseif ( empty( $row['error_message'] ) ) : ?>
 										<span class="etryon-admin-list__meta"><?php esc_html_e( 'No image available', 'etryon-virtual-try-on' ); ?></span>
 									<?php endif; ?>
+									<details class="etryon-admin-details">
+										<summary><?php esc_html_e( 'Technical details', 'etryon-virtual-try-on' ); ?></summary>
+										<p class="etryon-admin-list__meta"><?php esc_html_e( 'Task ID', 'etryon-virtual-try-on' ); ?>: <code><?php echo esc_html( $row['task_id'] ); ?></code></p>
+										<?php if ( ! empty( $row['error_message'] ) ) : ?><pre class="etryon-admin-error-pre"><?php echo esc_html( $row['error_message'] ); ?></pre><?php endif; ?>
+									</details>
 								</div>
 							</div>
 						<?php endforeach; ?>

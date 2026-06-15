@@ -102,6 +102,8 @@
 	var backgroundPollTimer = null;
 	var garmentPrepare = { key: '', readyKey: '', jqXHR: null };
 	var tryBtnUiState = 'idle';
+	var lastAnalyticsTaskId = '';
+	var trackedTerminalEvents = {};
 
 	function tryBtnMinWaitMs() {
 		var n = window.etryonTryon && window.etryonTryon.tryBtnMinWaitMs;
@@ -364,6 +366,30 @@
 			var v = c === 'x' ? r : (r & 0x3 | 0x8);
 			return v.toString(16);
 		});
+	}
+
+	function trackEvent(eventName, taskId, details) {
+		if (!window.etryonTryon || !window.etryonTryon.ajaxUrl) return;
+		details = details || {};
+		$.post(window.etryonTryon.ajaxUrl, {
+			action: 'etryon_track_event',
+			nonce: window.etryonTryon.nonce,
+			event_id: newClientRequestId(),
+			event_name: eventName,
+			session_id: getSessionId(),
+			product_id: currentProductId || 0,
+			variation_id: currentVariationId || 0,
+			task_id: taskId || '',
+			amount: details.amount || 0,
+			currency: details.currency || ''
+		});
+	}
+
+	function trackTerminalEvent(eventName, taskId) {
+		var key = String(taskId || 'unknown') + ':' + eventName;
+		if (trackedTerminalEvents[key]) return;
+		trackedTerminalEvents[key] = true;
+		trackEvent(eventName, taskId);
 	}
 
 	function invalidatePrefetch() {
@@ -692,6 +718,7 @@
 		resultWrap.show();
 		updateStepIndicator(2);
 		addToCartBtn.data('product_id', data && data.product_id).data('variation_id', (data && data.variation_id) || 0);
+		trackTerminalEvent('generation_succeeded', lastAnalyticsTaskId);
 	}
 
 	function waitForPrefetchReady(photo, deadline, onReady, onError) {
@@ -1204,6 +1231,7 @@
 		updatePhotoState();
 		modal.attr('aria-hidden', 'false');
 		applyThemePrimaryStyles();
+		trackEvent('modal_open');
 
 		var modalTitleEl = modal.find('#etryon-tryon-modal-title');
 		if (modalTitleEl.length && s.modalTitle) modalTitleEl.text(s.modalTitle);
@@ -1960,6 +1988,7 @@
 		if ($btn.hasClass('etryon-tryon-view-cart-btn')) {
 			var cartUrl = (window.etryonTryon && window.etryonTryon.cartUrl) || '';
 			if (cartUrl) {
+				trackEvent('view_cart', lastAnalyticsTaskId);
 				window.location.href = cartUrl;
 			}
 			return;
@@ -2012,6 +2041,7 @@
 					currentPhotoUrl = url;
 					setPreviewWithChangeButton(url);
 					updatePhotoState();
+					trackEvent('upload_success');
 				});
 				grid.append(el);
 			});
@@ -2104,6 +2134,7 @@
 						setPreviewWithChangeButton(res.data.url);
 						updatePhotoState();
 						hideUploadOverlay();
+						trackEvent('upload_success');
 						resolve(res);
 					});
 				} else {
@@ -2239,6 +2270,7 @@
 			showNotice(s.error || 'Something went wrong. Please refresh the page and try again.');
 			return;
 		}
+		trackEvent('generation_started');
 		var photo = currentPhotoUrl;
 		if (prefetch.photoUrl === photo && prefetch.status === 'error') {
 			showNotice(prefetch.errorMessage || s.error || 'Something went wrong.');
@@ -2300,6 +2332,7 @@
 	}
 
 	function startPolling(taskId, initialData, onError) {
+		lastAnalyticsTaskId = taskId || '';
 		if (initialData && initialData.status === 'succeeded' && initialData.result_url) {
 			showTryonResult(initialData);
 			acknowledgeTask(taskId);
@@ -2337,6 +2370,7 @@
 					return;
 				}
 				if (st === 'failed') {
+					trackTerminalEvent('generation_failed', taskId);
 					finishProgress();
 					progressWrap.hide();
 					modal.removeClass('etryon-state-generating');
@@ -2355,6 +2389,7 @@
 				}
 				count++;
 				if (count >= maxCount) {
+					trackTerminalEvent('generation_failed', taskId);
 					finishProgress();
 					progressWrap.hide();
 					modal.removeClass('etryon-state-generating');
@@ -2403,6 +2438,10 @@
 					return;
 				}
 				if (res.data.added) {
+					trackEvent('add_to_cart', lastAnalyticsTaskId, {
+						amount: res.data.amount || 0,
+						currency: res.data.currency || ''
+					});
 					refreshCartUi();
 					showAddToCartSuccessState();
 					return;
@@ -2484,6 +2523,9 @@
 
 	$(document).on('click', '.etryon-tryon-btn[data-product-id]', function () {
 		var $btn = $(this);
+		currentProductId = parseInt($btn.data('product-id'), 10) || 0;
+		currentVariationId = parseInt($btn.data('variation-id'), 10) || 0;
+		trackEvent('button_click');
 		openModal(
 			$btn.data('product-id'),
 			$btn.data('variation-id'),
@@ -2494,6 +2536,30 @@
 	});
 
 	$(document).on('click', '.etryon-tryon-generate-btn', createTask);
+
+	function observeTryonButtonImpression() {
+		var button = document.querySelector('.etryon-tryon-btn[data-product-id]');
+		if (!button || button.getAttribute('data-etryon-impression-tracked') === '1') return;
+		function record() {
+			if (button.getAttribute('data-etryon-impression-tracked') === '1') return;
+			button.setAttribute('data-etryon-impression-tracked', '1');
+			currentProductId = parseInt(button.getAttribute('data-product-id'), 10) || 0;
+			currentVariationId = parseInt(button.getAttribute('data-variation-id'), 10) || 0;
+			trackEvent('button_impression');
+		}
+		if ('IntersectionObserver' in window) {
+			var observer = new IntersectionObserver(function (entries) {
+				if (entries.some(function (entry) { return entry.isIntersecting; })) {
+					observer.disconnect();
+					record();
+				}
+			}, { threshold: 0.1 });
+			observer.observe(button);
+		} else {
+			record();
+		}
+	}
+	observeTryonButtonImpression();
 
 	$('form.variations_form')
 		.on('show_variation found_variation', function (e, variation) {

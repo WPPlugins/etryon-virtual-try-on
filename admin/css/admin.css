@@ -1508,3 +1508,100 @@
   font-size: 13px;
   font-family: Consolas, Monaco, monospace;
 }
+
+.etryon-admin-stats--business {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.etryon-business-dashboard .etryon-admin-stats--business {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.etryon-admin-stats--business .etryon-admin-stat {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: 32px 40px minmax(32px, auto);
+  justify-items: center;
+  align-items: center;
+  text-align: center;
+}
+
+.etryon-business-dashboard .etryon-admin-stats--business .etryon-admin-stat {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: 32px 40px minmax(32px, auto);
+  justify-items: center !important;
+  align-items: center;
+  text-align: center !important;
+}
+
+.etryon-admin-stats--business .etryon-admin-stat__label,
+.etryon-admin-stats--business .etryon-admin-stat__value,
+.etryon-admin-stats--business .etryon-admin-stat__sub {
+  width: 100%;
+  margin: 0;
+  text-align: center;
+  justify-content: center;
+}
+
+.etryon-business-dashboard .etryon-admin-stats--business .etryon-admin-stat__label,
+.etryon-business-dashboard .etryon-admin-stats--business .etryon-admin-stat__value,
+.etryon-business-dashboard .etryon-admin-stats--business .etryon-admin-stat__sub {
+  width: 100% !important;
+  margin-left: 0;
+  margin-right: 0;
+  text-align: center !important;
+  justify-content: center !important;
+  justify-self: stretch;
+}
+
+.etryon-funnel {
+  display: grid;
+  grid-template-columns: repeat(9, minmax(110px, 1fr));
+  gap: 8px;
+  margin-top: 18px;
+  overflow-x: auto;
+}
+
+.etryon-funnel__step {
+  min-width: 110px;
+  padding: 12px;
+  border: 1px solid var(--etryon-admin-border);
+  border-radius: var(--etryon-admin-radius-md);
+  background: #f8fafc;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.etryon-funnel__step span,
+.etryon-funnel__step strong {
+  display: block;
+}
+
+.etryon-funnel__step span {
+  min-height: 34px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--etryon-admin-text-muted);
+  font-size: 12px;
+}
+
+.etryon-funnel__step strong {
+  margin-top: 8px;
+  color: var(--etryon-admin-text);
+  font-size: 22px;
+}
+
+@media (max-width: 900px) {
+  .etryon-admin-stats--business {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .etryon-business-dashboard .etryon-admin-stats--business {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
