@@ -174,6 +174,7 @@ class Etryon_Admin {
 		add_submenu_page( 'etryon-dashboard', __( 'Generation settings', 'etryon-virtual-try-on' ), __( 'Generation settings', 'etryon-virtual-try-on' ), $cap, 'etryon-generation', array( Etryon_Settings::get_instance(), 'render_generation' ) );
 		add_submenu_page( 'etryon-dashboard', __( 'Text & Styles', 'etryon-virtual-try-on' ), __( 'Text & Styles', 'etryon-virtual-try-on' ), $cap, 'etryon-text-styles', array( Etryon_Settings::get_instance(), 'render_text_styles' ) );
 		add_submenu_page( 'etryon-dashboard', __( 'Images & Storage', 'etryon-virtual-try-on' ), __( 'Images & Storage', 'etryon-virtual-try-on' ), $cap, 'etryon-storage', array( Etryon_Settings::get_instance(), 'render_storage' ) );
+		add_submenu_page( 'etryon-dashboard', __( 'Marketing', 'etryon-virtual-try-on' ), __( 'Marketing', 'etryon-virtual-try-on' ), $cap, 'etryon-marketing', array( Etryon_Settings::get_instance(), 'render_marketing' ) );
 	}
 
 	public function enqueue_assets( $hook ) {

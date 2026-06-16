@@ -52,6 +52,11 @@ class Etryon_Frontend {
 		return 29;
 	}
 
+	private function asset_version( $relative_path ) {
+		$path = ETRYON_TRYON_PLUGIN_DIR . ltrim( (string) $relative_path, '/' );
+		return file_exists( $path ) ? (string) filemtime( $path ) : ETRYON_TRYON_VERSION;
+	}
+
 	/**
 	 * Enqueue front-end assets only on WooCommerce single product pages.
 	 */
@@ -63,18 +68,31 @@ class Etryon_Frontend {
 		if ( ! $product || ! $this->is_tryon_enabled_for_product( $product ) ) {
 			return;
 		}
-		wp_enqueue_style( 'etryon-tryon-modal', ETRYON_TRYON_PLUGIN_URL . 'public/css/modal.css', array(), ETRYON_TRYON_VERSION );
+		wp_enqueue_style( 'etryon-tryon-modal', ETRYON_TRYON_PLUGIN_URL . 'public/css/modal.css', array(), $this->asset_version( 'public/css/modal.css' ) );
 		wp_enqueue_style(
 			'etryon-tryon-noscript-fallback',
 			ETRYON_TRYON_PLUGIN_URL . 'public/css/noscript-fallback.css',
 			array( 'etryon-tryon-modal' ),
-			ETRYON_TRYON_VERSION
+			$this->asset_version( 'public/css/noscript-fallback.css' )
 		);
 		$modal_custom_css = wp_strip_all_tags( $this->build_modal_custom_css(), true );
 		if ( '' !== $modal_custom_css ) {
 			wp_add_inline_style( 'etryon-tryon-modal', $modal_custom_css );
 		}
-		wp_enqueue_script( 'etryon-tryon-modal', ETRYON_TRYON_PLUGIN_URL . 'public/js/modal.js', array( 'jquery' ), ETRYON_TRYON_VERSION, true );
+		wp_enqueue_script( 'etryon-tryon-modal', ETRYON_TRYON_PLUGIN_URL . 'public/js/modal.js', array( 'jquery' ), $this->asset_version( 'public/js/modal.js' ), true );
+		$post_offer_discount = sanitize_text_field( (string) get_option( 'etryon_post_tryon_offer_discount', '10%' ) );
+		if ( '' === trim( $post_offer_discount ) ) {
+			$post_offer_discount = '10%';
+		}
+		$post_offer_default_body = sprintf(
+			/* translators: %s is a merchant-configured discount value such as 10% or $5. */
+			__( 'Order now and use this code to save %s.', 'etryon-virtual-try-on' ),
+			$post_offer_discount
+		);
+		$post_offer_body = (string) get_option( 'etryon_post_tryon_offer_body', $post_offer_default_body );
+		if ( '' === trim( $post_offer_body ) || 'Complete your order now and save on this item.' === $post_offer_body ) {
+			$post_offer_body = $post_offer_default_body;
+		}
 		wp_localize_script( 'etryon-tryon-modal', 'etryonTryon', array(
 			'ajaxUrl'   => admin_url( 'admin-ajax.php' ),
 			'nonce'     => wp_create_nonce( 'etryon_tryon' ),
@@ -138,6 +156,15 @@ class Etryon_Frontend {
 			'share'      => array(
 				'text'      => get_option( 'etryon_share_text', '' ),
 				'storeName' => get_bloginfo( 'name' ),
+			),
+			'postTryonOffer' => array(
+				'enabled' => (bool) get_option( 'etryon_post_tryon_offer_enabled', 0 ) && '' !== trim( (string) get_option( 'etryon_post_tryon_offer_code', '' ) ),
+				'code'    => (string) get_option( 'etryon_post_tryon_offer_code', '' ),
+				'title'   => (string) get_option( 'etryon_post_tryon_offer_title', 'Like this look?' ),
+				'discount' => $post_offer_discount,
+				'body'    => $post_offer_body,
+				'cta'     => (string) get_option( 'etryon_post_tryon_offer_cta', 'Apply offer' ),
+				'delayMs' => max( 1, min( 30, (int) get_option( 'etryon_post_tryon_offer_delay_seconds', 8 ) ) ) * 1000,
 			),
 			'styleLocks' => array(
 				'fontTitle' => '' !== trim( (string) get_option( 'etryon_style_font_title', '' ) ),

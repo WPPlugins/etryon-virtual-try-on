@@ -711,6 +711,22 @@
   outline: none;
 }
 
+.etryon-admin-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.etryon-admin-field--wide {
+  grid-column: 1 / -1;
+}
+
+@media (max-width: 760px) {
+  .etryon-admin-form-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
 .etryon-admin-select {
   position: relative;
 }
@@ -1210,7 +1226,7 @@
   display: flex;
   justify-content: flex-start;
   margin-top: 18px;
-  padding-left: 4px;
+  padding: 0 28px 28px;
   gap: 12px;
 }
 

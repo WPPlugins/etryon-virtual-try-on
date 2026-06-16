@@ -104,6 +104,8 @@
 	var tryBtnUiState = 'idle';
 	var lastAnalyticsTaskId = '';
 	var trackedTerminalEvents = {};
+	var postOfferTimer = null;
+	var addToCartCompleted = false;
 
 	function tryBtnMinWaitMs() {
 		var n = window.etryonTryon && window.etryonTryon.tryBtnMinWaitMs;
@@ -371,7 +373,7 @@
 	function trackEvent(eventName, taskId, details) {
 		if (!window.etryonTryon || !window.etryonTryon.ajaxUrl) return;
 		details = details || {};
-		$.post(window.etryonTryon.ajaxUrl, {
+		return $.post(window.etryonTryon.ajaxUrl, {
 			action: 'etryon_track_event',
 			nonce: window.etryonTryon.nonce,
 			event_id: newClientRequestId(),
@@ -390,6 +392,132 @@
 		if (trackedTerminalEvents[key]) return;
 		trackedTerminalEvents[key] = true;
 		trackEvent(eventName, taskId);
+	}
+
+	function currentPostOfferConfig() {
+		var cfg = window.etryonTryon && window.etryonTryon.postTryonOffer;
+		if (!cfg || !cfg.enabled || !cfg.code) return null;
+		var discount = String(cfg.discount || '10%').trim() || '10%';
+		var defaultBody = 'Order now and use this code to save ' + discount + '.';
+		var body = String(cfg.body || '').trim();
+		if (!body || body === 'Complete your order now and save on this item.') {
+			body = defaultBody;
+		}
+		return {
+			code: String(cfg.code || '').trim(),
+			title: String(cfg.title || 'Like this look?').trim() || 'Like this look?',
+			discount: discount,
+			body: body,
+			cta: String(cfg.cta || 'Apply offer').trim() || 'Apply offer',
+			delayMs: Math.max(1000, Math.min(30000, parseInt(cfg.delayMs || 8000, 10) || 8000))
+		};
+	}
+
+	function postOfferStorageKey(cfg) {
+		return ['etryon_post_offer', window.location.host || 'site', String(currentProductId || 'product'), cfg.code].join(':');
+	}
+
+	function removePostTryonOffer() {
+		if (postOfferTimer) {
+			clearTimeout(postOfferTimer);
+			postOfferTimer = null;
+		}
+		modal.find('.etryon-tryon-post-offer').remove();
+	}
+
+	function showPostTryonOffer() {
+		var cfg = currentPostOfferConfig();
+		if (!cfg || addToCartCompleted || !resultWrap.is(':visible')) return;
+		var key = postOfferStorageKey(cfg);
+		try {
+			if (window.sessionStorage && sessionStorage.getItem(key) === '1') return;
+		} catch (e) {}
+		removePostTryonOffer();
+		var card = $(
+			'<div class="etryon-tryon-post-offer" role="dialog" aria-label="Limited offer">' +
+				'<div class="etryon-tryon-post-offer__scrim"></div>' +
+				'<div class="etryon-tryon-post-offer__panel">' +
+					'<p class="etryon-tryon-post-offer__eyebrow">Limited offer</p>' +
+					'<p class="etryon-tryon-post-offer__title"></p>' +
+					'<p class="etryon-tryon-post-offer__body"></p>' +
+					'<p class="etryon-tryon-post-offer__code">Code: <strong></strong></p>' +
+					'<div class="etryon-tryon-post-offer__actions">' +
+						'<button type="button" class="etryon-tryon-post-offer__cta"></button>' +
+						'<button type="button" class="etryon-tryon-post-offer__dismiss">Maybe later</button>' +
+					'</div>' +
+				'</div>' +
+			'</div>'
+		);
+		card.find('.etryon-tryon-post-offer__title').text(cfg.title);
+		card.find('.etryon-tryon-post-offer__body').text(cfg.body);
+		card.find('.etryon-tryon-post-offer__code strong').text(cfg.code);
+		card.find('.etryon-tryon-post-offer__cta').text(cfg.cta);
+		card.find('.etryon-tryon-post-offer__scrim').on('click', function () {
+			trackEvent('offer_dismissed', lastAnalyticsTaskId);
+			removePostTryonOffer();
+		});
+		card.find('.etryon-tryon-post-offer__dismiss').on('click', function () {
+			trackEvent('offer_dismissed', lastAnalyticsTaskId);
+			try {
+				if (window.sessionStorage) sessionStorage.setItem(key, '1');
+			} catch (e) {}
+			removePostTryonOffer();
+		});
+		card.find('.etryon-tryon-post-offer__cta').on('click', function () {
+			trackEvent('offer_clicked', lastAnalyticsTaskId);
+			$.post(window.etryonTryon.ajaxUrl, {
+				action: 'etryon_apply_coupon',
+				nonce: window.etryonTryon.nonce,
+				coupon_code: cfg.code,
+				product_id: currentProductId || 0,
+				variation_id: currentVariationId || 0
+			}).done(function (res) {
+				if (res && res.success) {
+					try {
+						if (window.sessionStorage) sessionStorage.setItem(key, '1');
+					} catch (e) {}
+					var addTrackRequest = null;
+					if (res.data && res.data.added_to_cart) {
+						addToCartCompleted = true;
+						addTrackRequest = trackEvent('add_to_cart', lastAnalyticsTaskId, {
+							amount: res.data.amount || 0,
+							currency: res.data.currency || ''
+						});
+					}
+					refreshCartUi();
+					showNotice((res.data && res.data.message) || 'Offer applied.', 'success');
+					removePostTryonOffer();
+					var cartUrl = (window.etryonTryon && window.etryonTryon.cartUrl) || '';
+					var cartViewTrackRequest = trackEvent('view_cart', lastAnalyticsTaskId);
+					var goToCart = function () {
+						if (cartUrl) {
+							window.location.href = cartUrl;
+						}
+					};
+					if ((addTrackRequest && addTrackRequest.always) || (cartViewTrackRequest && cartViewTrackRequest.always)) {
+						$.when(addTrackRequest, cartViewTrackRequest).always(goToCart);
+					} else {
+						goToCart();
+					}
+					return;
+				}
+				showNotice((res.data && res.data.message) || 'Could not apply this offer.', 'error');
+			}).fail(function () {
+				showNotice('Could not apply this offer.', 'error');
+			});
+		});
+		modal.append(card);
+		trackEvent('offer_shown', lastAnalyticsTaskId);
+	}
+
+	function schedulePostTryonOffer() {
+		removePostTryonOffer();
+		var cfg = currentPostOfferConfig();
+		if (!cfg) return;
+		postOfferTimer = setTimeout(function () {
+			postOfferTimer = null;
+			showPostTryonOffer();
+		}, cfg.delayMs);
 	}
 
 	function invalidatePrefetch() {
@@ -675,6 +803,7 @@
 	function enterGeneratingUI() {
 		var s = (window.etryonTryon && window.etryonTryon.strings) || {};
 		modal.addClass('etryon-state-generating');
+		if (stepFooter.length) stepFooter.attr('aria-hidden', 'false');
 		resetAddToCartState();
 		setHeaderIconMode('none');
 		if (step2Actions.length) {
@@ -716,9 +845,11 @@
 		resetAddToCartState();
 		showResultHeader();
 		resultWrap.show();
-		updateStepIndicator(2);
+		if (stepFooter.length) stepFooter.attr('aria-hidden', 'true');
 		addToCartBtn.data('product_id', data && data.product_id).data('variation_id', (data && data.variation_id) || 0);
+		addToCartCompleted = false;
 		trackTerminalEvent('generation_succeeded', lastAnalyticsTaskId);
+		schedulePostTryonOffer();
 	}
 
 	function waitForPrefetchReady(photo, deadline, onReady, onError) {
@@ -1087,7 +1218,9 @@
 		progressWrap.hide();
 		resultWrap.show();
 		setHeaderIconMode('history');
-		updateStepIndicator(2);
+		if (stepFooter.length) stepFooter.attr('aria-hidden', 'true');
+		addToCartCompleted = false;
+		schedulePostTryonOffer();
 		return true;
 	}
 
@@ -1159,6 +1292,8 @@
 		} else {
 			invalidatePrefetch();
 			resetTryBtnTiming();
+			removePostTryonOffer();
+			addToCartCompleted = false;
 		}
 	}
 
@@ -1218,6 +1353,8 @@
 		var s = (window.etryonTryon && window.etryonTryon.strings) || {};
 		modal.removeClass('etryon-state-generating');
 		stopPixelLoader();
+		removePostTryonOffer();
+		addToCartCompleted = false;
 		uploadZone.show();
 		hideUploadOverlay();
 		previewWrap.empty();
@@ -1398,6 +1535,7 @@
 	function closeModal() {
 		pollAborted = true;
 		invalidatePrefetch();
+		removePostTryonOffer();
 		if (pollTimer) clearTimeout(pollTimer);
 		resetProgress();
 		savedResultState = null;
@@ -1714,8 +1852,10 @@
 			bottomDisclaimer.show();
 		}
 		updateProductCard();
-		if (stepFooter.length) stepFooter.attr('aria-hidden', 'false');
-		updateStepIndicator(progressWrap.is(':visible') || resultWrap.is(':visible') ? 2 : 1);
+		if (stepFooter.length) stepFooter.attr('aria-hidden', isResultVisible ? 'true' : 'false');
+		if (!isResultVisible) {
+			updateStepIndicator(progressWrap.is(':visible') ? 2 : 1);
+		}
 		if (!modal.hasClass('etryon-step2')) {
 			initLookStrip();
 		}
@@ -2442,6 +2582,8 @@
 						amount: res.data.amount || 0,
 						currency: res.data.currency || ''
 					});
+					addToCartCompleted = true;
+					removePostTryonOffer();
 					refreshCartUi();
 					showAddToCartSuccessState();
 					return;

@@ -41,6 +41,8 @@ class Etryon_Ajax {
 		add_action( 'wp_ajax_nopriv_etryon_recent_uploads', array( $this, 'recent_uploads' ) );
 		add_action( 'wp_ajax_etryon_add_to_cart', array( $this, 'add_to_cart' ) );
 		add_action( 'wp_ajax_nopriv_etryon_add_to_cart', array( $this, 'add_to_cart' ) );
+		add_action( 'wp_ajax_etryon_apply_coupon', array( $this, 'apply_coupon' ) );
+		add_action( 'wp_ajax_nopriv_etryon_apply_coupon', array( $this, 'apply_coupon' ) );
 		add_action( 'wp_ajax_etryon_upload_photo', array( $this, 'upload_photo' ) );
 		add_action( 'wp_ajax_nopriv_etryon_upload_photo', array( $this, 'upload_photo' ) );
 		add_action( 'wp_ajax_etryon_prepare_garment', array( $this, 'prepare_garment' ) );
@@ -75,6 +77,9 @@ class Etryon_Ajax {
 			'generation_failed',
 			'add_to_cart',
 			'view_cart',
+			'offer_shown',
+			'offer_clicked',
+			'offer_dismissed',
 		);
 		$event_name = isset( $_POST['event_name'] ) ? sanitize_key( wp_unslash( $_POST['event_name'] ) ) : '';
 		$event_id   = isset( $_POST['event_id'] ) ? sanitize_text_field( wp_unslash( $_POST['event_id'] ) ) : '';
@@ -1647,6 +1652,63 @@ class Etryon_Ajax {
 			);
 		}
 		wp_send_json_error( array( 'message' => __( 'Could not add to cart.', 'etryon-virtual-try-on' ) ) );
+	}
+
+	public function apply_coupon() {
+		$this->verify_nonce();
+		if ( ! function_exists( 'WC' ) || ! WC()->cart ) {
+			wp_send_json_error( array( 'message' => __( 'Cart is not available.', 'etryon-virtual-try-on' ) ) );
+		}
+		if ( function_exists( 'wc_clear_notices' ) ) {
+			wc_clear_notices();
+		}
+		$configured = trim( (string) get_option( 'etryon_post_tryon_offer_code', '' ) );
+		$enabled    = (int) get_option( 'etryon_post_tryon_offer_enabled', 0 );
+		$posted     = isset( $_POST['coupon_code'] ) ? sanitize_text_field( wp_unslash( $_POST['coupon_code'] ) ) : '';
+		if ( ! $enabled || '' === $configured || strcasecmp( $configured, $posted ) !== 0 ) {
+			wp_send_json_error( array( 'message' => __( 'Offer is not available.', 'etryon-virtual-try-on' ) ) );
+		}
+
+		$added_to_cart = false;
+		$added_amount  = 0.0;
+		$currency      = get_woocommerce_currency();
+		$product_id    = isset( $_POST['product_id'] ) ? absint( $_POST['product_id'] ) : 0;
+		$variation_id  = isset( $_POST['variation_id'] ) ? absint( $_POST['variation_id'] ) : 0;
+		if ( 0 === WC()->cart->get_cart_contents_count() && $product_id ) {
+			$product = wc_get_product( $product_id );
+			if ( ! $product ) {
+				wp_send_json_error( array( 'message' => __( 'Product not found.', 'etryon-virtual-try-on' ) ) );
+			}
+			$variation = null;
+			if ( $product->is_type( 'variable' ) ) {
+				if ( ! $variation_id ) {
+					wp_send_json_error( array( 'message' => __( 'Please select a variant on the product page, then apply the offer.', 'etryon-virtual-try-on' ), 'need_variant' => true ) );
+				}
+				$variation = wc_get_product( $variation_id );
+				if ( ! $variation || (int) $variation->get_parent_id() !== $product_id ) {
+					wp_send_json_error( array( 'message' => __( 'Invalid variation.', 'etryon-virtual-try-on' ), 'need_variant' => true ) );
+				}
+			}
+			$cart_product  = ! empty( $variation ) ? $variation : $product;
+			$added_amount  = (float) wc_get_price_to_display( $cart_product );
+			$cart_item_key = WC()->cart->add_to_cart( $product_id, 1, $variation_id );
+			if ( ! $cart_item_key ) {
+				$message = function_exists( 'wc_print_notices' ) ? wp_strip_all_tags( wc_print_notices( true ) ) : '';
+				wp_send_json_error( array( 'message' => $message ? $message : __( 'Could not add this item to cart.', 'etryon-virtual-try-on' ) ) );
+			}
+			$added_to_cart = true;
+		}
+
+		$coupon_code = wc_format_coupon_code( $configured );
+		if ( WC()->cart->has_discount( $coupon_code ) ) {
+			wp_send_json_success( array( 'applied' => true, 'added_to_cart' => $added_to_cart, 'amount' => $added_amount, 'currency' => $currency, 'message' => __( 'Offer applied.', 'etryon-virtual-try-on' ) ) );
+		}
+		if ( WC()->cart->apply_coupon( $coupon_code ) ) {
+			WC()->cart->calculate_totals();
+			wp_send_json_success( array( 'applied' => true, 'added_to_cart' => $added_to_cart, 'amount' => $added_amount, 'currency' => $currency, 'message' => __( 'Offer applied.', 'etryon-virtual-try-on' ) ) );
+		}
+		$message = function_exists( 'wc_print_notices' ) ? wp_strip_all_tags( wc_print_notices( true ) ) : '';
+		wp_send_json_error( array( 'message' => $message ? $message : __( 'Could not apply this offer. Please make sure the coupon exists in WooCommerce and is valid for this product.', 'etryon-virtual-try-on' ) ) );
 	}
 
 	/**

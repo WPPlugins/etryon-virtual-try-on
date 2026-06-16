@@ -57,6 +57,7 @@
       var active = input.value === '1';
       wrap.classList.toggle('is-active', active);
       button.setAttribute('aria-checked', active ? 'true' : 'false');
+      syncConditionalRequired(input.form);
     }
 
     button.addEventListener('click', function () {
@@ -68,6 +69,18 @@
 
     render();
   });
+
+  function syncConditionalRequired(form) {
+    if (!form) return;
+    form.querySelectorAll('[data-etryon-required-when]').forEach(function (field) {
+      var sourceName = field.getAttribute('data-etryon-required-when');
+      var source = sourceName ? form.querySelector('[name="' + sourceName + '"]') : null;
+      var active = !!source && (source.value === '1' || source.checked);
+      field.required = active;
+      field.setAttribute('aria-required', active ? 'true' : 'false');
+      if (!active) field.setCustomValidity('');
+    });
+  }
 
   document.querySelectorAll('[data-etryon-toggle-source]').forEach(function (input) {
     var targetName = input.getAttribute('data-etryon-toggle-source');
@@ -208,7 +221,9 @@
   }
 
   document.querySelectorAll('.etryon-admin-page form').forEach(function (form) {
+    syncConditionalRequired(form);
     form.addEventListener('submit', function () {
+      syncConditionalRequired(form);
       var primaryButton =
         form.querySelector('.etryon-admin-btn--primary[type="submit"]') ||
         form.querySelector('button.etryon-admin-btn--primary') ||

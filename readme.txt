@@ -6,7 +6,7 @@ Requires at least: 6.2
 Tested up to: 7.0
 Requires PHP: 7.4
 Requires Plugins: woocommerce
-Stable tag: 1.0.23
+Stable tag: 1.0.24
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -122,6 +122,11 @@ By default, uninstalling the plugin **does not** delete its options or custom da
 9. Images & Storage: upload limits, retention, and uninstall guidance.
 
 == Changelog ==
+
+= 1.0.24 =
+* Added a post-try-on offer prompt so shoppers can use a coupon after seeing their result.
+* Added Marketing settings for the offer text, coupon code, discount value, and display delay.
+* Improved offer tracking for add-to-cart and cart visits.
 
 = 1.0.23 =
 * Added background settings for specific product categories and individual products.

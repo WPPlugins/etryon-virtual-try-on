@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Etryon Virtual Try-On
  * Description: Add AI-powered virtual try-on to WooCommerce product pages. Users upload a photo and see themselves wearing the product.
- * Version: 1.0.23
+ * Version: 1.0.24
  * Author: Etryon.ai
  * Author URI: https://etryon.ai
  * License: GPL v2 or later
@@ -19,7 +19,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'ETRYON_TRYON_VERSION', '1.0.23' );
+define( 'ETRYON_TRYON_VERSION', '1.0.24' );
 define( 'ETRYON_TRYON_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
 define( 'ETRYON_TRYON_PLUGIN_URL', plugin_dir_url( __FILE__ ) );
 define( 'ETRYON_TRYON_PLUGIN_BASENAME', plugin_basename( __FILE__ ) );
@@ -55,6 +55,18 @@ function etryon_tryon_remove_storefront_attribution_options() {
 	delete_option( 'etryon_hide_powered_by' );
 	delete_option( 'etryon_storefront_attribution_optin_migrated' );
 	update_option( 'etryon_tryon_attr_options_cleared', '1' );
+}
+
+add_action( 'plugins_loaded', 'etryon_tryon_migrate_post_offer_delay_default', 2 );
+function etryon_tryon_migrate_post_offer_delay_default() {
+	if ( get_option( 'etryon_post_offer_delay_default_8_migrated', '' ) === '1' ) {
+		return;
+	}
+	$current = get_option( 'etryon_post_tryon_offer_delay_seconds', null );
+	if ( null === $current || '5' === (string) $current ) {
+		update_option( 'etryon_post_tryon_offer_delay_seconds', '8' );
+	}
+	update_option( 'etryon_post_offer_delay_default_8_migrated', '1' );
 }
 
 add_action( 'plugins_loaded', 'etryon_tryon_init' );
