@@ -157,6 +157,7 @@
 .etryon-admin-alert {
   display: flex;
   align-items: flex-start;
+  flex-wrap: wrap;
   gap: 14px;
   margin-bottom: 18px;
   padding: 18px 20px;
@@ -198,6 +199,71 @@
 .etryon-admin-empty {
   color: var(--etryon-admin-text-muted);
   line-height: 1.65;
+}
+
+.etryon-admin-alert__actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-left: auto;
+}
+
+.etryon-admin-alert > .etryon-admin-help-card {
+  flex: 1 0 100%;
+  margin-top: 0;
+}
+
+.etryon-admin-help-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--etryon-admin-border);
+}
+
+.etryon-admin-help-card__text {
+  margin: 0;
+  color: var(--etryon-admin-text-muted);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.etryon-admin-help-card__link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex: 0 0 auto;
+  min-height: 30px;
+  padding: 0 12px;
+  border: 1px solid #c7d6f8;
+  border-radius: 999px;
+  background: #fff;
+  color: var(--etryon-admin-primary-strong);
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1;
+  text-decoration: none;
+  box-shadow: 0 8px 18px rgba(37, 99, 235, 0.08);
+}
+
+.etryon-admin-help-card__link:hover,
+.etryon-admin-help-card__link:focus {
+  border-color: #9bb8f4;
+  background: var(--etryon-admin-primary-soft);
+  color: var(--etryon-admin-primary-strong);
+}
+
+.etryon-admin-help-card__icon {
+  width: 16px;
+  height: 16px;
+  fill: #ff0033;
+}
+
+.etryon-admin-help-card__icon-play {
+  fill: #fff;
 }
 
 .etryon-admin-grid {

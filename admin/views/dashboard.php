@@ -55,7 +55,19 @@ if ( ! defined( 'ABSPATH' ) ) {
 					<p class="etryon-admin-alert__title"><?php esc_html_e( 'Setup is not complete', 'etryon-virtual-try-on' ); ?></p>
 					<p class="etryon-admin-alert__text"><?php esc_html_e( 'Complete setup to connect your account and enable generation.', 'etryon-virtual-try-on' ); ?></p>
 				</div>
-				<a class="etryon-admin-btn etryon-admin-btn--primary" href="<?php echo esc_url( admin_url( 'admin.php?page=etryon-wizard' ) ); ?>"><?php esc_html_e( 'Open setup wizard', 'etryon-virtual-try-on' ); ?></a>
+				<div class="etryon-admin-alert__actions">
+					<a class="etryon-admin-btn etryon-admin-btn--primary" href="<?php echo esc_url( admin_url( 'admin.php?page=etryon-wizard' ) ); ?>"><?php esc_html_e( 'Open setup wizard', 'etryon-virtual-try-on' ); ?></a>
+				</div>
+				<div class="etryon-admin-help-card">
+					<p class="etryon-admin-help-card__text"><?php esc_html_e( 'New to Etryon? Watch the quick WordPress setup tutorial.', 'etryon-virtual-try-on' ); ?></p>
+					<a class="etryon-admin-help-card__link" href="<?php echo esc_url( 'https://www.youtube.com/watch?v=PqnePOTQ5ts' ); ?>" target="_blank" rel="noopener noreferrer">
+						<svg class="etryon-admin-help-card__icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+							<path d="M21.6 7.2a3 3 0 0 0-2.1-2.1C17.6 4.6 12 4.6 12 4.6s-5.6 0-7.5.5a3 3 0 0 0-2.1 2.1A31 31 0 0 0 2 12a31 31 0 0 0 .4 4.8 3 3 0 0 0 2.1 2.1c1.9.5 7.5.5 7.5.5s5.6 0 7.5-.5a3 3 0 0 0 2.1-2.1A31 31 0 0 0 22 12a31 31 0 0 0-.4-4.8Z" />
+							<path class="etryon-admin-help-card__icon-play" d="m10 15.5 5.2-3.5L10 8.5v7Z" />
+						</svg>
+						<?php esc_html_e( 'Watch video', 'etryon-virtual-try-on' ); ?>
+					</a>
+				</div>
 			</div>
 		<?php endif; ?>
 
@@ -81,6 +93,16 @@ if ( ! defined( 'ABSPATH' ) ) {
 					<div class="etryon-admin-actions">
 						<button type="button" class="etryon-admin-btn <?php echo empty( $api_key ) ? 'etryon-admin-btn--primary' : ''; ?>" data-etryon-apikey-open><?php echo empty( $api_key ) ? esc_html__( 'Bind API key', 'etryon-virtual-try-on' ) : esc_html__( 'Change API key', 'etryon-virtual-try-on' ); ?></button>
 						<button type="button" class="etryon-admin-btn" data-etryon-domain-open><?php echo $bound_domain ? esc_html__( 'Update domain', 'etryon-virtual-try-on' ) : esc_html__( 'Bind domain', 'etryon-virtual-try-on' ); ?></button>
+					</div>
+					<div class="etryon-admin-help-card">
+						<p class="etryon-admin-help-card__text"><?php esc_html_e( 'New to Etryon? Watch the quick WordPress setup tutorial.', 'etryon-virtual-try-on' ); ?></p>
+						<a class="etryon-admin-help-card__link" href="<?php echo esc_url( 'https://www.youtube.com/watch?v=PqnePOTQ5ts' ); ?>" target="_blank" rel="noopener noreferrer">
+							<svg class="etryon-admin-help-card__icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+								<path d="M21.6 7.2a3 3 0 0 0-2.1-2.1C17.6 4.6 12 4.6 12 4.6s-5.6 0-7.5.5a3 3 0 0 0-2.1 2.1A31 31 0 0 0 2 12a31 31 0 0 0 .4 4.8 3 3 0 0 0 2.1 2.1c1.9.5 7.5.5 7.5.5s5.6 0 7.5-.5a3 3 0 0 0 2.1-2.1A31 31 0 0 0 22 12a31 31 0 0 0-.4-4.8Z" />
+								<path class="etryon-admin-help-card__icon-play" d="m10 15.5 5.2-3.5L10 8.5v7Z" />
+							</svg>
+							<?php esc_html_e( 'Watch video', 'etryon-virtual-try-on' ); ?>
+						</a>
 					</div>
 				</div>
 			</section>

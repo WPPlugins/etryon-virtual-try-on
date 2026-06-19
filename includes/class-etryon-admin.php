@@ -283,25 +283,17 @@ class Etryon_Admin {
 			}
 			unset( $row );
 
-			$week_start = $now->modify( '-7 days' )->format( 'Y-m-d H:i:s' );
-			$average_seconds = $wpdb->get_var(
-				$wpdb->prepare(
-					"SELECT AVG(TIMESTAMPDIFF(SECOND, created_at, completed_at)) FROM %i WHERE user_acknowledged = 1 AND completed_at IS NOT NULL AND status IN ('succeeded', 'failed') AND created_at >= %s",
-					$table,
-					$week_start
-				)
-			);
-			$business_metrics['average_generation_seconds'] = null !== $average_seconds ? max( 0, (int) round( (float) $average_seconds ) ) : 0;
 		}
 
 		$analytics_table = Etryon_DB::table_analytics_events();
 		if ( $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $analytics_table ) ) === $analytics_table ) {
+			$analytics_week_start = gmdate( 'Y-m-d H:i:s', time() - 7 * DAY_IN_SECONDS );
 			$event_rows = $wpdb->get_results(
 				$wpdb->prepare(
 					'SELECT event_name, SUM(CASE WHEN occurred_at >= %s THEN 1 ELSE 0 END) AS current_count, SUM(CASE WHEN occurred_at >= %s AND occurred_at < %s THEN 1 ELSE 0 END) AS previous_count FROM %i WHERE occurred_at >= %s GROUP BY event_name',
-					gmdate( 'Y-m-d H:i:s', time() - 7 * DAY_IN_SECONDS ),
+					$analytics_week_start,
 					gmdate( 'Y-m-d H:i:s', time() - 14 * DAY_IN_SECONDS ),
-					gmdate( 'Y-m-d H:i:s', time() - 7 * DAY_IN_SECONDS ),
+					$analytics_week_start,
 					$analytics_table,
 					gmdate( 'Y-m-d H:i:s', time() - 14 * DAY_IN_SECONDS )
 				),
@@ -314,15 +306,6 @@ class Etryon_Admin {
 				$current_counts[ $name ]  = (int) $event_row['current_count'];
 				$previous_counts[ $name ] = (int) $event_row['previous_count'];
 			}
-			$current_success  = (int) ( $current_counts['generation_succeeded'] ?? 0 );
-			$current_failed   = (int) ( $current_counts['generation_failed'] ?? 0 );
-			$previous_success = (int) ( $previous_counts['generation_succeeded'] ?? 0 );
-			$previous_failed  = (int) ( $previous_counts['generation_failed'] ?? 0 );
-			$current_total    = $current_success + $current_failed;
-			$previous_total   = $previous_success + $previous_failed;
-			$current_rate     = $current_total > 0 ? round( $current_success * 100 / $current_total, 1 ) : 0.0;
-			$previous_rate    = $previous_total > 0 ? round( $previous_success * 100 / $previous_total, 1 ) : 0.0;
-			$weekly_tryons    = (int) ( $current_counts['generation_started'] ?? 0 );
 			$add_to_cart      = (int) ( $current_counts['add_to_cart'] ?? 0 );
 			$cart_amount_row  = $wpdb->get_row(
 				$wpdb->prepare(
@@ -333,14 +316,58 @@ class Etryon_Admin {
 				ARRAY_A
 			);
 
-			$business_metrics['weekly_tryons']                     = $weekly_tryons;
-			$business_metrics['success_rate']                      = $current_rate;
-			$business_metrics['success_rate_trend']                = round( $current_rate - $previous_rate, 1 );
 			$business_metrics['post_tryon_add_to_cart']            = $add_to_cart;
-			$business_metrics['estimated_conversion_contribution'] = $current_success > 0 ? min( 100, round( $add_to_cart * 100 / $current_success, 1 ) ) : 0.0;
 			$business_metrics['add_to_cart_amount']                 = (float) ( $cart_amount_row['amount'] ?? 0 );
 			$business_metrics['add_to_cart_currency']               = (string) ( $cart_amount_row['currency'] ?? '' );
 			$business_metrics['funnel']                            = $current_counts;
+		}
+
+		if ( $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $table ) ) === $table ) {
+			$analytics_week_start     = gmdate( 'Y-m-d H:i:s', time() - 7 * DAY_IN_SECONDS );
+			$analytics_previous_start = gmdate( 'Y-m-d H:i:s', time() - 14 * DAY_IN_SECONDS );
+			$task_metrics             = $wpdb->get_row(
+				$wpdb->prepare(
+					"SELECT
+						SUM(CASE WHEN created_at >= %s THEN 1 ELSE 0 END) AS current_total,
+						SUM(CASE WHEN created_at >= %s AND status = 'succeeded' THEN 1 ELSE 0 END) AS current_success,
+						SUM(CASE WHEN created_at >= %s AND status = 'failed' THEN 1 ELSE 0 END) AS current_failed,
+						SUM(CASE WHEN created_at >= %s AND created_at < %s THEN 1 ELSE 0 END) AS previous_total,
+						SUM(CASE WHEN created_at >= %s AND created_at < %s AND status = 'succeeded' THEN 1 ELSE 0 END) AS previous_success,
+						SUM(CASE WHEN created_at >= %s AND created_at < %s AND status = 'failed' THEN 1 ELSE 0 END) AS previous_failed,
+						AVG(CASE WHEN created_at >= %s AND status = 'succeeded' AND completed_at IS NOT NULL AND completed_at >= created_at THEN TIMESTAMPDIFF(SECOND, created_at, completed_at) ELSE NULL END) AS average_seconds
+					FROM %i
+					WHERE user_acknowledged = 1
+						AND created_at >= %s",
+					$analytics_week_start,
+					$analytics_week_start,
+					$analytics_week_start,
+					$analytics_previous_start,
+					$analytics_week_start,
+					$analytics_previous_start,
+					$analytics_week_start,
+					$analytics_previous_start,
+					$analytics_week_start,
+					$analytics_week_start,
+					$table,
+					$analytics_previous_start
+				),
+				ARRAY_A
+			);
+			$task_metrics      = is_array( $task_metrics ) ? $task_metrics : array();
+			$current_success   = (int) ( $task_metrics['current_success'] ?? 0 );
+			$current_failed    = (int) ( $task_metrics['current_failed'] ?? 0 );
+			$previous_success  = (int) ( $task_metrics['previous_success'] ?? 0 );
+			$previous_failed   = (int) ( $task_metrics['previous_failed'] ?? 0 );
+			$current_terminal  = $current_success + $current_failed;
+			$previous_terminal = $previous_success + $previous_failed;
+			$current_rate      = $current_terminal > 0 ? round( $current_success * 100 / $current_terminal, 1 ) : 0.0;
+			$previous_rate     = $previous_terminal > 0 ? round( $previous_success * 100 / $previous_terminal, 1 ) : 0.0;
+
+			$business_metrics['weekly_tryons']                     = (int) ( $task_metrics['current_total'] ?? 0 );
+			$business_metrics['success_rate']                      = $current_rate;
+			$business_metrics['success_rate_trend']                = round( $current_rate - $previous_rate, 1 );
+			$business_metrics['average_generation_seconds']        = null !== ( $task_metrics['average_seconds'] ?? null ) ? max( 0, (int) round( (float) $task_metrics['average_seconds'] ) ) : 0;
+			$business_metrics['estimated_conversion_contribution'] = $current_success > 0 ? min( 100, round( (int) $business_metrics['post_tryon_add_to_cart'] * 100 / $current_success, 1 ) ) : 0.0;
 		}
 		// phpcs:enable WordPress.DB.DirectDatabaseQuery
 		$is_https = ( wp_parse_url( site_url(), PHP_URL_SCHEME ) === 'https' );

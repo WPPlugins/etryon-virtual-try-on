@@ -39,6 +39,16 @@ if ( ! defined( 'ABSPATH' ) ) {
 						<a href="<?php echo esc_url( ETRYON_APP_URL . '/signup' ); ?>" target="_blank" rel="noopener noreferrer" class="etryon-admin-btn etryon-admin-btn--primary"><?php esc_html_e( 'Create account', 'etryon-virtual-try-on' ); ?></a>
 						<a href="<?php echo esc_url( ETRYON_APP_URL . '/login' ); ?>" target="_blank" rel="noopener noreferrer" class="etryon-admin-btn"><?php esc_html_e( 'Sign in', 'etryon-virtual-try-on' ); ?></a>
 					</div>
+					<div class="etryon-admin-help-card">
+						<p class="etryon-admin-help-card__text"><?php esc_html_e( 'New to Etryon? Watch the quick WordPress setup tutorial.', 'etryon-virtual-try-on' ); ?></p>
+						<a href="<?php echo esc_url( 'https://www.youtube.com/watch?v=PqnePOTQ5ts' ); ?>" target="_blank" rel="noopener noreferrer" class="etryon-admin-help-card__link">
+							<svg class="etryon-admin-help-card__icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+								<path d="M21.6 7.2a3 3 0 0 0-2.1-2.1C17.6 4.6 12 4.6 12 4.6s-5.6 0-7.5.5a3 3 0 0 0-2.1 2.1A31 31 0 0 0 2 12a31 31 0 0 0 .4 4.8 3 3 0 0 0 2.1 2.1c1.9.5 7.5.5 7.5.5s5.6 0 7.5-.5a3 3 0 0 0 2.1-2.1A31 31 0 0 0 22 12a31 31 0 0 0-.4-4.8Z" />
+								<path class="etryon-admin-help-card__icon-play" d="m10 15.5 5.2-3.5L10 8.5v7Z" />
+							</svg>
+							<?php esc_html_e( 'Watch video', 'etryon-virtual-try-on' ); ?>
+						</a>
+					</div>
 					<?php if ( ! empty( $api_key_error ) ) : ?>
 						<div class="notice notice-error" style="margin:16px 0 0;">
 							<p><?php echo esc_html( $api_key_error ); ?></p>

@@ -132,7 +132,9 @@ $etryon_recent_enabled = (int) get_option( 'etryon_recent_uploads_enabled', 1 );
 			</div>
 			<div class="etryon-tryon-result-wrap" style="display:none;">
 				<div class="etryon-tryon-result-inner">
-					<img class="etryon-tryon-result-img" src="" alt="" />
+					<button type="button" class="etryon-tryon-result-image-button" aria-label="<?php esc_attr_e( 'View larger try-on image', 'etryon-virtual-try-on' ); ?>">
+						<img class="etryon-tryon-result-img" src="" alt="" />
+					</button>
 					<div class="etryon-tryon-result-product-avatar">
 						<img src="" alt="" class="etryon-tryon-result-product-avatar-img" />
 					</div>
@@ -152,26 +154,7 @@ $etryon_recent_enabled = (int) get_option( 'etryon_recent_uploads_enabled', 1 );
 						</span>
 						<span class="etryon-tryon-result-btn-label"><?php esc_html_e( 'Add to cart', 'etryon-virtual-try-on' ); ?></span>
 					</button>
-					<div class="etryon-tryon-result-secondary">
-						<button type="button" class="etryon-tryon-btn etryon-tryon-result-secondary-btn etryon-tryon-regenerate-btn">
-							<span class="etryon-tryon-result-btn-icon" aria-hidden="true">
-								<svg viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg">
-									<path d="M893.013333 597.333333A298.752 298.752 0 0 1 597.333333 853.333333H234.666667v-85.333333H597.333333a213.333333 213.333333 0 1 0 0-426.666667H294.997333l106.666667 106.666667L341.333333 508.330667 131.669333 298.666667 341.333333 89.002667 401.664 149.333333 294.997333 256H597.333333a298.666667 298.666667 0 0 1 298.666667 298.666667v42.666666h-2.986667z"></path>
-								</svg>
-							</span>
-							<span class="etryon-tryon-result-btn-label"><?php esc_html_e( 'Try again', 'etryon-virtual-try-on' ); ?></span>
-						</button>
-						<button type="button" class="etryon-tryon-btn etryon-tryon-result-secondary-btn etryon-tryon-download-btn">
-							<span class="etryon-tryon-result-btn-icon" aria-hidden="true">
-								<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg">
-									<path d="M12 3v11" />
-									<path d="M8 10l4 4 4-4" />
-									<rect x="4" y="17" width="16" height="3" rx="1.5" />
-								</svg>
-							</span>
-							<span class="etryon-tryon-result-btn-label"><?php esc_html_e( 'Download image', 'etryon-virtual-try-on' ); ?></span>
-						</button>
-					</div>
+					<div class="etryon-tryon-variant-selector" aria-live="polite" style="display:none;"></div>
 				</div>
 			</div>
 			<div class="etryon-tryon-progress-wrap" style="display:none;">
@@ -231,7 +214,32 @@ $etryon_recent_enabled = (int) get_option( 'etryon_recent_uploads_enabled', 1 );
 				<button type="button" class="etryon-tryon-image-viewer-close" aria-label="<?php esc_attr_e( 'Close', 'etryon-virtual-try-on' ); ?>">
 					<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M18 6L6 18M6 6l12 12"></path></svg>
 				</button>
-				<img class="etryon-tryon-image-viewer-img" src="" alt="" />
+				<div class="etryon-tryon-image-viewer-media">
+					<img class="etryon-tryon-image-viewer-img" src="" alt="" />
+				</div>
+				<aside class="etryon-tryon-image-viewer-purchase" aria-label="<?php esc_attr_e( 'Product options', 'etryon-virtual-try-on' ); ?>">
+					<div class="etryon-tryon-image-viewer-product-card">
+						<div class="etryon-tryon-image-viewer-product-info">
+							<p class="etryon-tryon-image-viewer-product-name"></p>
+							<p class="etryon-tryon-image-viewer-product-price" style="display:none;"></p>
+						</div>
+						<div class="etryon-tryon-image-viewer-product-img-wrap">
+							<img class="etryon-tryon-image-viewer-product-img" src="" alt="" />
+						</div>
+					</div>
+					<div class="etryon-tryon-variant-selector etryon-tryon-image-viewer-variant-selector" aria-live="polite" style="display:none;"></div>
+					<button type="button" class="etryon-tryon-btn etryon-tryon-btn-primary etryon-tryon-result-cta etryon-tryon-image-viewer-add-to-cart">
+						<span class="etryon-tryon-result-btn-icon" aria-hidden="true">
+							<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+								<path d="M6 6h15l-1.5 8.5H8.1L6 3H3"></path><circle cx="9" cy="20" r="1.4"></circle><circle cx="18" cy="20" r="1.4"></circle>
+							</svg>
+						</span>
+						<span class="etryon-tryon-result-btn-label"><?php esc_html_e( 'Add to cart', 'etryon-virtual-try-on' ); ?></span>
+					</button>
+					<a class="etryon-tryon-btn etryon-tryon-btn-primary etryon-tryon-result-cta etryon-tryon-image-viewer-view-product" href="#" style="display:none;">
+						<?php esc_html_e( 'View product', 'etryon-virtual-try-on' ); ?>
+					</a>
+				</aside>
 			</div>
 		</div>
 		<div class="etryon-tryon-upload-overlay" aria-hidden="true" style="display:none;">
@@ -275,28 +283,29 @@ $etryon_recent_enabled = (int) get_option( 'etryon_recent_uploads_enabled', 1 );
 			</div>
 		</div>
 	</div>
-	<div class="etryon-tryon-camera-fullscreen" aria-hidden="true">
-		<video id="etryon-tryon-camera-video" class="etryon-tryon-camera-fullscreen-video" playsinline webkit-playsinline muted></video>
-		<div class="etryon-tryon-camera-fullscreen-chrome">
-			<div class="etryon-tryon-camera-fullscreen-top">
-				<button type="button" class="etryon-tryon-camera-fullscreen-close" aria-label="<?php esc_attr_e( 'Close camera', 'etryon-virtual-try-on' ); ?>">
-					<svg class="etryon-tryon-camera-fullscreen-icon etryon-tryon-camera-fullscreen-icon--close" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false">
-						<path fill="currentColor" d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/>
-					</svg>
-				</button>
-			</div>
-			<div class="etryon-tryon-camera-fullscreen-bottom">
-				<div class="etryon-tryon-camera-fullscreen-bottom-cell">
-					<button type="button" class="etryon-tryon-camera-fullscreen-flip" aria-label="<?php esc_attr_e( 'Switch camera', 'etryon-virtual-try-on' ); ?>">
-						<svg class="etryon-tryon-camera-fullscreen-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-							<path fill="currentColor" d="M12 4V1L7 6l5 5V7c2.76 0 5 2.24 5 5h2c0-3.87-3.13-7-7-7zm0 16v3l5-5-5-5v4c-2.76 0-5-2.24-5-5H5c0 3.87 3.13 7 7 7z"/>
+		<div class="etryon-tryon-camera-fullscreen" aria-hidden="true">
+			<video id="etryon-tryon-camera-video" class="etryon-tryon-camera-fullscreen-video" playsinline webkit-playsinline muted></video>
+			<div class="etryon-tryon-camera-fullscreen-chrome">
+				<div class="etryon-tryon-camera-fullscreen-top">
+					<button type="button" class="etryon-tryon-camera-fullscreen-close" aria-label="<?php esc_attr_e( 'Close camera', 'etryon-virtual-try-on' ); ?>">
+						<svg class="etryon-tryon-camera-fullscreen-icon etryon-tryon-camera-fullscreen-icon--close" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false">
+							<path fill="currentColor" d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/>
 						</svg>
 					</button>
 				</div>
-				<button type="button" class="etryon-tryon-camera-fullscreen-capture" aria-label="<?php esc_attr_e( 'Capture photo', 'etryon-virtual-try-on' ); ?>">
-					<span class="etryon-tryon-camera-fullscreen-capture-ring"></span>
-				</button>
-				<div class="etryon-tryon-camera-fullscreen-bottom-cell" aria-hidden="true"></div>
+				<div class="etryon-tryon-camera-fullscreen-bottom">
+					<div class="etryon-tryon-camera-fullscreen-bottom-cell">
+						<button type="button" class="etryon-tryon-camera-fullscreen-flip" aria-label="<?php esc_attr_e( 'Switch camera', 'etryon-virtual-try-on' ); ?>">
+							<svg class="etryon-tryon-camera-fullscreen-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+								<path fill="currentColor" d="M12 4V1L7 6l5 5V7c2.76 0 5 2.24 5 5h2c0-3.87-3.13-7-7-7zm0 16v3l5-5-5-5v4c-2.76 0-5-2.24-5-5H5c0 3.87 3.13 7 7 7z"/>
+							</svg>
+						</button>
+					</div>
+					<button type="button" class="etryon-tryon-camera-fullscreen-capture" aria-label="<?php esc_attr_e( 'Capture photo', 'etryon-virtual-try-on' ); ?>">
+						<span class="etryon-tryon-camera-fullscreen-capture-ring"></span>
+					</button>
+					<div class="etryon-tryon-camera-fullscreen-bottom-cell" aria-hidden="true"></div>
+				</div>
 			</div>
 		</div>
 	</div>

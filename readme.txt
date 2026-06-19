@@ -6,7 +6,7 @@ Requires at least: 6.2
 Tested up to: 7.0
 Requires PHP: 7.4
 Requires Plugins: woocommerce
-Stable tag: 1.0.24
+Stable tag: 1.0.25
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -114,7 +114,7 @@ By default, uninstalling the plugin **does not** delete its options or custom da
 1. Virtual try-on button on a WooCommerce single product page.
 2. Step 1 of the try-on modal: upload, take a photo, or use a recent photo.
 3. Step 2: review the uploaded photo and start generation.
-4. Try-on result with add to cart, try again, and download options.
+4. Try-on result with variant options, add to cart, and image preview.
 5. Admin dashboard: connection status, usage, and recent generation jobs.
 6. Generation settings: product availability and daily try-on limits.
 7. Output controls: aspect ratio and selectable AI background scenes.
@@ -122,6 +122,12 @@ By default, uninstalling the plugin **does not** delete its options or custom da
 9. Images & Storage: upload limits, retention, and uninstall guidance.
 
 == Changelog ==
+
+= 1.0.25 =
+* Improved the try-on result page with clearer product options and add-to-cart behavior.
+* Added a larger result image preview with product details.
+* Improved dashboard try-on statistics so they match real generation tasks.
+* Simplified product price display in history previews.
 
 = 1.0.24 =
 * Added a post-try-on offer prompt so shoppers can use a coupon after seeing their result.

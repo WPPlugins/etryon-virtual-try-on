@@ -1400,6 +1400,21 @@ body.etryon-tryon-camera-fs-open {
   box-shadow: var(--etryon-shadow-md);
 }
 
+.etryon-tryon-result-image-button {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: var(--etryon-radius-md);
+  background: transparent;
+  cursor: zoom-in;
+}
+
+.etryon-tryon-result-image-button:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--etryon-primary-bg) 70%, #ffffff);
+  outline-offset: 4px;
+}
+
 .etryon-tryon-result-img {
   max-width: 100%;
   max-height: 50vh;
@@ -1594,12 +1609,92 @@ body.etryon-tryon-camera-fs-open {
   height: 54px;
   padding: 0 24px;
   border-radius: var(--etryon-radius-md);
-  margin-bottom: 6px;
+  margin-bottom: 8px;
 }
 
 .etryon-tryon-result-cta[disabled] {
   cursor: wait;
   opacity: 0.92;
+}
+
+.etryon-tryon-variant-selector {
+  width: 100%;
+  padding: var(--etryon-space-3);
+  border: 1px solid color-mix(in srgb, var(--etryon-primary-bg) 16%, var(--etryon-border));
+  border-radius: var(--etryon-radius-lg);
+  background:
+    radial-gradient(circle at 0% 0%, rgba(255, 255, 255, 0.8), transparent 54%),
+    color-mix(in srgb, var(--etryon-surface) 92%, var(--etryon-primary-bg) 4%);
+  text-align: left;
+  box-shadow: var(--etryon-shadow-xs);
+}
+
+.etryon-tryon-image-viewer .etryon-tryon-variant-selector {
+  padding: var(--etryon-space-3);
+  border: 1px solid color-mix(in srgb, var(--etryon-primary-bg) 16%, var(--etryon-border));
+  border-radius: var(--etryon-radius-md);
+  background:
+    radial-gradient(circle at 0% 0%, rgba(255, 255, 255, 0.82), transparent 54%),
+    color-mix(in srgb, var(--etryon-surface) 92%, var(--etryon-primary-bg) 4%);
+  box-shadow: var(--etryon-shadow-xs);
+}
+
+.etryon-tryon-variant-group + .etryon-tryon-variant-group {
+  margin-top: 12px;
+}
+
+.etryon-tryon-variant-label {
+  margin: 0 0 8px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--etryon-text-muted);
+  font-family: var(--etryon-font-display);
+}
+
+.etryon-tryon-variant-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.etryon-tryon-variant-option {
+  min-height: 34px;
+  padding: 7px 13px;
+  border: 1px solid color-mix(in srgb, var(--etryon-primary-bg) 20%, var(--etryon-border));
+  border-radius: var(--etryon-radius-full);
+  background: color-mix(in srgb, var(--etryon-surface) 88%, transparent);
+  color: var(--etryon-text);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all var(--etryon-transition);
+}
+
+.etryon-tryon-variant-option:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--etryon-primary-bg) 55%, var(--etryon-border));
+  background: var(--etryon-primary-bg-subtle);
+}
+
+.etryon-tryon-variant-option.is-selected {
+  border-color: color-mix(in srgb, var(--etryon-primary-bg) 70%, var(--etryon-border));
+  background: var(--etryon-primary-bg);
+  color: var(--etryon-primary-fg);
+  box-shadow: var(--etryon-shadow-xs);
+}
+
+.etryon-tryon-variant-option:disabled,
+.etryon-tryon-variant-option.is-unavailable {
+  opacity: 0.42;
+  cursor: not-allowed;
+  text-decoration: line-through;
+}
+
+.etryon-tryon-post-offer .etryon-tryon-variant-selector {
+  margin-top: 16px;
+  text-align: left;
 }
 
 .etryon-tryon-result-secondary {
@@ -2287,46 +2382,222 @@ body.etryon-tryon-camera-fs-open {
 
 
 .etryon-tryon-image-viewer {
-  position: absolute;
+  position: fixed;
   inset: 0;
-  z-index: 10;
+  z-index: 2147483647;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  padding: clamp(16px, 3vw, 40px);
+}
+
+body.etryon-tryon-image-viewer-open {
+  overflow: hidden;
 }
 
 .etryon-tryon-image-viewer-backdrop {
   position: absolute;
   inset: 0;
-  background: rgba(0, 0, 0, 0.55);
+  border: 0;
+  padding: 0;
+  background: rgba(15, 23, 42, 0.62);
   -webkit-backdrop-filter: blur(6px);
   backdrop-filter: blur(6px);
+  cursor: zoom-out;
 }
 
 .etryon-tryon-image-viewer-content {
-  position: absolute;
-  inset: 12px;
-  border-radius: var(--etryon-radius-lg);
+  position: relative;
+  width: min(96vw, 1180px);
+  height: min(92vh, 1180px);
+  height: min(92dvh, 1180px);
+  max-width: calc(100vw - 32px);
+  max-height: calc(100vh - 32px);
+  max-height: calc(100dvh - 32px);
+  border-radius: clamp(18px, 2vw, var(--etryon-radius-lg));
   background: rgba(255, 255, 255, 0.92);
   -webkit-backdrop-filter: blur(12px);
   backdrop-filter: blur(12px);
   border: 1px solid rgba(255, 255, 255, 0.35);
   box-shadow:
-    0 10px 0 rgba(15, 23, 42, 0.24);
+    0 24px 70px rgba(15, 23, 42, 0.38);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(260px, 340px);
+  align-items: center;
+  gap: clamp(12px, 2vw, 22px);
+  padding: clamp(10px, 1.6vw, 18px);
+  box-sizing: border-box;
+}
+
+.etryon-tryon-image-viewer-media {
+  min-width: 0;
+  min-height: 0;
+  width: 100%;
+  height: 100%;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 12px;
+  overflow: hidden;
+  border-radius: var(--etryon-radius-md);
 }
 
 .etryon-tryon-image-viewer-img {
+  display: block;
+  width: 100%;
+  height: 100%;
   max-width: 100%;
   max-height: 100%;
   object-fit: contain;
   border-radius: var(--etryon-radius-md);
 }
 
+.etryon-tryon-image-viewer-purchase {
+  font-family: var(--etryon-font-body);
+  color: var(--etryon-text);
+  width: 100%;
+  max-height: 100%;
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--etryon-space-3);
+  min-width: 0;
+  overflow: auto;
+  padding: clamp(8px, 1vw, 14px);
+  box-sizing: border-box;
+}
+
+.etryon-tryon-image-viewer-product-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--etryon-space-3);
+  border: 1px solid color-mix(in srgb, var(--etryon-primary-bg) 18%, var(--etryon-border));
+  border-radius: var(--etryon-radius-md);
+  background:
+    radial-gradient(circle at 0% 0%, rgba(255, 255, 255, 0.9), transparent 55%),
+    color-mix(in srgb, #ffffff 92%, var(--etryon-primary-bg) 4%);
+  box-shadow: var(--etryon-shadow-xs);
+  padding: var(--etryon-space-3);
+}
+
+.etryon-tryon-image-viewer .etryon-tryon-variant-focus {
+  box-shadow:
+    0 0 0 4px color-mix(in srgb, var(--etryon-primary-bg) 24%, transparent),
+    var(--etryon-shadow-md);
+}
+
+.etryon-tryon-image-viewer.is-image-only .etryon-tryon-image-viewer-content {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.etryon-tryon-image-viewer.is-image-only .etryon-tryon-image-viewer-purchase {
+  display: none;
+}
+
+.etryon-tryon-image-viewer.is-external-product .etryon-tryon-image-viewer-variant-selector,
+.etryon-tryon-image-viewer.is-external-product .etryon-tryon-image-viewer-add-to-cart {
+  display: none !important;
+}
+
+.etryon-tryon-image-viewer-view-product {
+  width: 100%;
+  text-align: center;
+  text-decoration: none;
+}
+
+.etryon-tryon-image-viewer .etryon-tryon-variant-option {
+  appearance: none;
+  -webkit-appearance: none;
+  border: 1px solid color-mix(in srgb, var(--etryon-primary-bg) 20%, var(--etryon-border));
+  border-radius: var(--etryon-radius-full);
+  background: color-mix(in srgb, var(--etryon-surface) 88%, transparent);
+  color: var(--etryon-text);
+  box-shadow: none;
+}
+
+.etryon-tryon-image-viewer .etryon-tryon-variant-option.is-selected {
+  border-color: color-mix(in srgb, var(--etryon-primary-bg) 70%, var(--etryon-border));
+  background: var(--etryon-primary-bg) !important;
+  color: var(--etryon-primary-fg, #fff) !important;
+  -webkit-text-fill-color: var(--etryon-primary-fg, #fff);
+  box-shadow: var(--etryon-shadow-xs);
+}
+
+.etryon-tryon-image-viewer .etryon-tryon-btn-primary,
+.etryon-tryon-image-viewer .etryon-tryon-result-cta {
+  appearance: none;
+  -webkit-appearance: none;
+  border: 1px solid var(--etryon-primary-bg) !important;
+  background: var(--etryon-primary-bg) !important;
+  background-color: var(--etryon-primary-bg) !important;
+  color: var(--etryon-primary-fg, #fff) !important;
+  -webkit-text-fill-color: var(--etryon-primary-fg, #fff);
+  box-shadow: var(--etryon-shadow-md);
+}
+
+.etryon-tryon-image-viewer .etryon-tryon-btn-primary:hover,
+.etryon-tryon-image-viewer .etryon-tryon-result-cta:hover {
+  background: color-mix(in srgb, var(--etryon-primary-bg) 84%, #fff) !important;
+  background-color: color-mix(in srgb, var(--etryon-primary-bg) 84%, #fff) !important;
+}
+
+.etryon-tryon-image-viewer-product-info {
+  min-width: 0;
+}
+
+.etryon-tryon-image-viewer-product-name,
+.etryon-tryon-image-viewer-product-price {
+  margin: 0;
+}
+
+.etryon-tryon-image-viewer-product-name {
+  color: var(--etryon-text);
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1.25;
+}
+
+.etryon-tryon-image-viewer-product-price {
+  margin-top: 4px;
+  color: var(--etryon-text-muted);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.etryon-tryon-image-viewer-product-img-wrap {
+  flex: 0 0 auto;
+  width: 58px;
+  height: 58px;
+  border-radius: var(--etryon-radius-md);
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--etryon-primary-bg) 22%, var(--etryon-border));
+  background: rgba(255, 255, 255, 0.75);
+}
+
+.etryon-tryon-image-viewer-product-img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+}
+
+.etryon-tryon-image-viewer-variant-selector {
+  margin: 0;
+}
+
+.etryon-tryon-image-viewer-add-to-cart {
+  width: 100%;
+}
+
 .etryon-tryon-image-viewer-close {
   position: absolute;
-  top: 10px;
-  right: 10px;
+  top: clamp(12px, 2vw, 22px);
+  right: clamp(12px, 2vw, 22px);
+  z-index: 2;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -2350,6 +2621,20 @@ body.etryon-tryon-camera-fs-open {
   width: 18px;
   height: 18px;
   display: block;
+}
+
+@media (max-width: 860px) {
+  .etryon-tryon-image-viewer-content {
+    grid-template-columns: 1fr;
+    grid-template-rows: minmax(0, 1fr) auto;
+    width: min(96vw, 720px);
+  }
+
+  .etryon-tryon-image-viewer-purchase {
+    justify-content: flex-start;
+    max-height: 42vh;
+    padding: 0;
+  }
 }
 
 
@@ -2579,7 +2864,7 @@ body.etryon-tryon-camera-fs-open {
   top: 24px;
   left: 50%;
   transform: translateX(-50%);
-  z-index: 100001;
+  z-index: 2147483647;
   width: min(440px, 92vw);
   box-sizing: border-box;
 }

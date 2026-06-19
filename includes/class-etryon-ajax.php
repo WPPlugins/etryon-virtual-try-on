@@ -63,6 +63,32 @@ class Etryon_Ajax {
 	}
 
 	/**
+	 * Convert WooCommerce price HTML into a compact customer-facing price string.
+	 *
+	 * WooCommerce adds screen-reader text such as "Original price was" and
+	 * "Current price is" around sale prices. That is correct in product-page
+	 * markup, but it becomes noisy when returned as plain text for our cards.
+	 *
+	 * @param string $price_html WooCommerce price HTML.
+	 * @return string
+	 */
+	private function compact_price_text( $price_html ) {
+		$html = (string) $price_html;
+		if ( '' === $html ) {
+			return '';
+		}
+		$html = preg_replace( '/<span\b[^>]*class=(["\']).*?\bscreen-reader-text\b.*?\1[^>]*>.*?<\/span>/is', ' ', $html );
+		$text = html_entity_decode(
+			wp_strip_all_tags( wp_specialchars_decode( (string) $html, ENT_QUOTES ) ),
+			ENT_QUOTES,
+			get_bloginfo( 'charset' )
+		);
+		$text = preg_replace( '/\b(?:Original price was|Current price is):?/i', ' ', (string) $text );
+		$text = preg_replace( '/([0-9])\.(?=\s*[$€£¥])/', '$1 ', (string) $text );
+		return trim( preg_replace( '/\s+/', ' ', (string) $text ) );
+	}
+
+	/**
 	 * Store one anonymous storefront funnel event.
 	 */
 	public function track_event() {
@@ -1566,7 +1592,7 @@ class Etryon_Ajax {
 		}
 		$rows = $wpdb->get_results(
 			$wpdb->prepare(
-				'SELECT id, result_image_url FROM %i WHERE session_id = %s AND status = %s AND result_image_url <> %s AND user_acknowledged = 1 ORDER BY created_at DESC LIMIT %d OFFSET %d',
+				'SELECT id, result_image_url, product_id, variation_id FROM %i WHERE session_id = %s AND status = %s AND result_image_url <> %s AND user_acknowledged = 1 ORDER BY created_at DESC LIMIT %d OFFSET %d',
 				$table,
 				$session_id,
 				'succeeded',
@@ -1576,8 +1602,35 @@ class Etryon_Ajax {
 			),
 			ARRAY_A
 		);
+		$items = array();
+		foreach ( $rows as $row ) {
+			$product_id   = isset( $row['product_id'] ) ? absint( $row['product_id'] ) : 0;
+			$variation_id = isset( $row['variation_id'] ) ? absint( $row['variation_id'] ) : 0;
+			$product      = $product_id && function_exists( 'wc_get_product' ) ? wc_get_product( $product_id ) : null;
+			$variation    = $variation_id && function_exists( 'wc_get_product' ) ? wc_get_product( $variation_id ) : null;
+			$image_id     = 0;
+			if ( $variation && $variation->get_image_id() ) {
+				$image_id = (int) $variation->get_image_id();
+			} elseif ( $product && $product->get_image_id() ) {
+				$image_id = (int) $product->get_image_id();
+			}
+			$price_text = '';
+			if ( $product ) {
+				$price_text = $this->compact_price_text( $product->get_price_html() );
+			}
+			$items[] = array(
+				'id'               => isset( $row['id'] ) ? (int) $row['id'] : 0,
+				'result_image_url' => isset( $row['result_image_url'] ) ? (string) $row['result_image_url'] : '',
+				'product_id'       => $product_id,
+				'variation_id'     => $variation_id,
+				'product_title'    => $product ? wp_strip_all_tags( $product->get_name() ) : '',
+				'product_price'    => $price_text,
+				'product_url'      => $product ? get_permalink( $product_id ) : '',
+				'product_image'    => $image_id ? wp_get_attachment_image_url( $image_id, 'woocommerce_thumbnail' ) : '',
+			);
+		}
 		wp_send_json_success( array(
-			'items'       => $rows,
+			'items'       => $items,
 			'session_id'  => $session_id,
 			'page'        => $page,
 			'per_page'    => $per_page,
@@ -1618,10 +1671,43 @@ class Etryon_Ajax {
 	/**
 	 * Add to cart: if variation_id present and valid, add; else tell front to close modal and let user choose variant.
 	 */
+	private function posted_variation_attributes() {
+		$attributes = array();
+		foreach ( $_POST as $key => $value ) {
+			if ( 0 !== strpos( (string) $key, 'attribute_' ) ) {
+				continue;
+			}
+			$attr_key = wc_clean( wp_unslash( (string) $key ) );
+			$attr_val = is_scalar( $value ) ? wc_clean( wp_unslash( (string) $value ) ) : '';
+			if ( '' !== $attr_key && '' !== $attr_val ) {
+				$attributes[ $attr_key ] = $attr_val;
+			}
+		}
+		return $attributes;
+	}
+
+	private function cart_variation_attributes( $variation, $posted_attributes ) {
+		$attributes = is_array( $posted_attributes ) ? $posted_attributes : array();
+		if ( ! $variation || ! is_a( $variation, 'WC_Product_Variation' ) ) {
+			return $attributes;
+		}
+		foreach ( $variation->get_attributes() as $name => $value ) {
+			if ( '' === (string) $value ) {
+				continue;
+			}
+			$key = 0 === strpos( (string) $name, 'attribute_' ) ? (string) $name : 'attribute_' . sanitize_title( (string) $name );
+			if ( empty( $attributes[ $key ] ) ) {
+				$attributes[ $key ] = (string) $value;
+			}
+		}
+		return $attributes;
+	}
+
 	public function add_to_cart() {
 		$this->verify_nonce();
 		$product_id   = isset( $_POST['product_id'] ) ? absint( $_POST['product_id'] ) : 0;
 		$variation_id  = isset( $_POST['variation_id'] ) ? absint( $_POST['variation_id'] ) : 0;
+		$variation_att = $this->posted_variation_attributes();
 		if ( ! $product_id ) {
 			wp_send_json_error( array( 'message' => __( 'Missing product.', 'etryon-virtual-try-on' ), 'need_variant' => true ) );
 		}
@@ -1638,10 +1724,11 @@ class Etryon_Ajax {
 			if ( ! $variation || $variation->get_parent_id() != $product_id ) {
 				wp_send_json_error( array( 'message' => __( 'Invalid variation.', 'etryon-virtual-try-on' ), 'need_variant' => true ) );
 			}
+			$variation_att = $this->cart_variation_attributes( $variation, $variation_att );
 		}
 		$cart_product  = ! empty( $variation ) ? $variation : $product;
 		$display_price = (float) wc_get_price_to_display( $cart_product );
-		$cart_item_key = WC()->cart->add_to_cart( $product_id, 1, $variation_id );
+		$cart_item_key = WC()->cart->add_to_cart( $product_id, 1, $variation_id, $variation_att );
 		if ( $cart_item_key ) {
 			wp_send_json_success(
 				array(
@@ -1674,6 +1761,7 @@ class Etryon_Ajax {
 		$currency      = get_woocommerce_currency();
 		$product_id    = isset( $_POST['product_id'] ) ? absint( $_POST['product_id'] ) : 0;
 		$variation_id  = isset( $_POST['variation_id'] ) ? absint( $_POST['variation_id'] ) : 0;
+		$variation_att = $this->posted_variation_attributes();
 		if ( 0 === WC()->cart->get_cart_contents_count() && $product_id ) {
 			$product = wc_get_product( $product_id );
 			if ( ! $product ) {
@@ -1688,10 +1776,11 @@ class Etryon_Ajax {
 				if ( ! $variation || (int) $variation->get_parent_id() !== $product_id ) {
 					wp_send_json_error( array( 'message' => __( 'Invalid variation.', 'etryon-virtual-try-on' ), 'need_variant' => true ) );
 				}
+				$variation_att = $this->cart_variation_attributes( $variation, $variation_att );
 			}
 			$cart_product  = ! empty( $variation ) ? $variation : $product;
 			$added_amount  = (float) wc_get_price_to_display( $cart_product );
-			$cart_item_key = WC()->cart->add_to_cart( $product_id, 1, $variation_id );
+			$cart_item_key = WC()->cart->add_to_cart( $product_id, 1, $variation_id, $variation_att );
 			if ( ! $cart_item_key ) {
 				$message = function_exists( 'wc_print_notices' ) ? wp_strip_all_tags( wc_print_notices( true ) ) : '';
 				wp_send_json_error( array( 'message' => $message ? $message : __( 'Could not add this item to cart.', 'etryon-virtual-try-on' ) ) );

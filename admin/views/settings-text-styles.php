@@ -320,14 +320,6 @@ if ( ! defined( 'ABSPATH' ) ) {
 									<input class="etryon-admin-input" type="text" id="etryon_text_add_to_cart" name="etryon_text_add_to_cart" value="<?php echo esc_attr( $text_add_to_cart ); ?>" placeholder="<?php echo esc_attr( 'Add to cart' ); ?>" data-etryon-ts-text="addToCart" />
 								</div>
 								<div class="etryon-admin-field">
-									<label class="etryon-admin-field__label" for="etryon_text_regenerate_btn"><?php esc_html_e( 'Try again button', 'etryon-virtual-try-on' ); ?></label>
-									<input class="etryon-admin-input" type="text" id="etryon_text_regenerate_btn" name="etryon_text_regenerate_btn" value="<?php echo esc_attr( $text_regenerate_btn ); ?>" placeholder="<?php echo esc_attr( 'Try again' ); ?>" data-etryon-ts-text="tryAgain" />
-								</div>
-								<div class="etryon-admin-field">
-									<label class="etryon-admin-field__label" for="etryon_text_download_btn"><?php esc_html_e( 'Download button', 'etryon-virtual-try-on' ); ?></label>
-									<input class="etryon-admin-input" type="text" id="etryon_text_download_btn" name="etryon_text_download_btn" value="<?php echo esc_attr( $text_download_btn ); ?>" placeholder="<?php echo esc_attr( 'Download image' ); ?>" data-etryon-ts-text="download" />
-								</div>
-								<div class="etryon-admin-field">
 									<label class="etryon-admin-field__label" for="etryon_text_cart_success_message"><?php esc_html_e( 'Cart success text', 'etryon-virtual-try-on' ); ?></label>
 									<input class="etryon-admin-input" type="text" id="etryon_text_cart_success_message" name="etryon_text_cart_success_message" value="<?php echo esc_attr( $text_cart_success ); ?>" placeholder="<?php echo esc_attr( 'Added to cart successfully.' ); ?>" data-etryon-ts-text="cartSuccess" />
 								</div>
@@ -781,17 +773,19 @@ if ( ! defined( 'ABSPATH' ) ) {
 											<p class="etryon-tryon-result-subtitle" data-etryon-preview-text="resultSubtitle"><?php echo esc_html( $text_result_subtitle !== '' ? $text_result_subtitle : 'The outfit looks great on you! Ready to make it yours?' ); ?></p>
 										</div>
 										<div class="etryon-tryon-result-actions">
+											<div class="etryon-tryon-variant-selector">
+												<div class="etryon-tryon-variant-group">
+													<p class="etryon-tryon-variant-label">Size</p>
+													<div class="etryon-tryon-variant-options">
+														<button type="button" class="etryon-tryon-variant-option is-selected" tabindex="-1">M</button>
+														<button type="button" class="etryon-tryon-variant-option" tabindex="-1">L</button>
+														<button type="button" class="etryon-tryon-variant-option is-unavailable" disabled tabindex="-1">XL</button>
+													</div>
+												</div>
+											</div>
 											<button type="button" class="etryon-tryon-btn etryon-tryon-btn-primary etryon-tryon-result-cta" tabindex="-1">
 												<span class="etryon-tryon-result-btn-label" data-etryon-preview-text="addToCart"><?php echo esc_html( $text_add_to_cart !== '' ? $text_add_to_cart : 'Add to cart' ); ?></span>
 											</button>
-											<div class="etryon-tryon-result-secondary">
-												<button type="button" class="etryon-tryon-btn etryon-tryon-result-secondary-btn" tabindex="-1">
-													<span class="etryon-tryon-result-btn-label" data-etryon-preview-text="tryAgain"><?php echo esc_html( $text_regenerate_btn !== '' ? $text_regenerate_btn : 'Try again' ); ?></span>
-												</button>
-												<button type="button" class="etryon-tryon-btn etryon-tryon-result-secondary-btn" tabindex="-1">
-													<span class="etryon-tryon-result-btn-label" data-etryon-preview-text="download"><?php echo esc_html( $text_download_btn !== '' ? $text_download_btn : 'Download image' ); ?></span>
-												</button>
-											</div>
 										</div>
 
 										<div class="etryon-tryon-cart-success-layer" aria-hidden="true" style="display:block;position:relative;inset:auto;padding-top:14px;">
