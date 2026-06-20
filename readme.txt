@@ -6,7 +6,7 @@ Requires at least: 6.2
 Tested up to: 7.0
 Requires PHP: 7.4
 Requires Plugins: woocommerce
-Stable tag: 1.0.25
+Stable tag: 1.0.26
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -112,7 +112,7 @@ By default, uninstalling the plugin **does not** delete its options or custom da
 == Screenshots ==
 
 1. Virtual try-on button on a WooCommerce single product page.
-2. Step 1 of the try-on modal: upload, take a photo, or use a recent photo.
+2. Step 1 of the try-on modal: upload a photo or use a recent upload.
 3. Step 2: review the uploaded photo and start generation.
 4. Try-on result with variant options, add to cart, and image preview.
 5. Admin dashboard: connection status, usage, and recent generation jobs.
@@ -122,6 +122,10 @@ By default, uninstalling the plugin **does not** delete its options or custom da
 9. Images & Storage: upload limits, retention, and uninstall guidance.
 
 == Changelog ==
+
+= 1.0.26 =
+* Improved the upload step with clearer primary and recent-upload buttons.
+* Matched the storefront button styles more closely between Shopify and WordPress.
 
 = 1.0.25 =
 * Improved the try-on result page with clearer product options and add-to-cart behavior.

@@ -89,6 +89,58 @@ class Etryon_Ajax {
 	}
 
 	/**
+	 * Build a compact plain-text product price for history cards.
+	 *
+	 * @param WC_Product $product WooCommerce product.
+	 * @return string
+	 */
+	private function compact_product_price_text( $product ) {
+		if ( ! $product || ! function_exists( 'wc_price' ) ) {
+			return '';
+		}
+
+		$format_price = function ( $amount ) {
+			if ( '' === $amount || null === $amount ) {
+				return '';
+			}
+			return $this->compact_price_text( wc_price( (float) $amount ) );
+		};
+
+		if ( $product->is_type( 'variable' ) ) {
+			$regular_min = $product->get_variation_regular_price( 'min', true );
+			$regular_max = $product->get_variation_regular_price( 'max', true );
+			$sale_min    = $product->get_variation_price( 'min', true );
+			$sale_max    = $product->get_variation_price( 'max', true );
+
+			$regular_text = $regular_min === $regular_max ? $format_price( $regular_min ) : trim( $format_price( $regular_min ) . ' - ' . $format_price( $regular_max ) );
+			$sale_text    = $sale_min === $sale_max ? $format_price( $sale_min ) : trim( $format_price( $sale_min ) . ' - ' . $format_price( $sale_max ) );
+
+			if ( '' === $sale_text ) {
+				return $regular_text;
+			}
+			if ( '' !== $regular_text && $regular_text !== $sale_text ) {
+				return trim( $regular_text . ' ' . $sale_text );
+			}
+			return $sale_text;
+		}
+
+		$regular_text = $format_price( $product->get_regular_price() );
+		$price_text   = $format_price( $product->get_price() );
+
+		if ( '' !== $regular_text && '' !== $price_text && $regular_text !== $price_text ) {
+			return trim( $regular_text . ' ' . $price_text );
+		}
+		if ( '' !== $price_text ) {
+			return $price_text;
+		}
+		if ( '' !== $regular_text ) {
+			return $regular_text;
+		}
+
+		return $this->compact_price_text( $product->get_price_html() );
+	}
+
+	/**
 	 * Store one anonymous storefront funnel event.
 	 */
 	public function track_event() {
@@ -1616,7 +1668,7 @@ class Etryon_Ajax {
 			}
 			$price_text = '';
 			if ( $product ) {
-				$price_text = $this->compact_price_text( $product->get_price_html() );
+				$price_text = $this->compact_product_price_text( $product );
 			}
 			$items[] = array(
 				'id'               => isset( $row['id'] ) ? (int) $row['id'] : 0,

@@ -261,12 +261,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 									<input class="etryon-admin-input" type="text" id="etryon_text_upload_photo_btn" name="etryon_text_upload_photo_btn" value="<?php echo esc_attr( $text_upload_photo_btn ); ?>" placeholder="<?php echo esc_attr( 'Upload Photo' ); ?>" data-etryon-ts-text="uploadPhoto" />
 								</div>
 								<div class="etryon-admin-field">
-									<label class="etryon-admin-field__label" for="etryon_text_take_photo_btn"><?php esc_html_e( 'Take photo button', 'etryon-virtual-try-on' ); ?></label>
-									<input class="etryon-admin-input" type="text" id="etryon_text_take_photo_btn" name="etryon_text_take_photo_btn" value="<?php echo esc_attr( $text_take_photo_btn ); ?>" placeholder="<?php echo esc_attr( 'Take Photo' ); ?>" data-etryon-ts-text="takePhoto" />
-								</div>
-								<div class="etryon-admin-field">
 									<label class="etryon-admin-field__label" for="etryon_text_recent_photo_btn"><?php esc_html_e( 'Use recent photo button', 'etryon-virtual-try-on' ); ?></label>
-									<input class="etryon-admin-input" type="text" id="etryon_text_recent_photo_btn" name="etryon_text_recent_photo_btn" value="<?php echo esc_attr( $text_recent_photo_btn ); ?>" placeholder="<?php echo esc_attr( 'Use Recent Photo' ); ?>" data-etryon-ts-text="recentPhoto" />
+									<input class="etryon-admin-input" type="text" id="etryon_text_recent_photo_btn" name="etryon_text_recent_photo_btn" value="<?php echo esc_attr( $text_recent_photo_btn ); ?>" placeholder="<?php echo esc_attr( 'Use recent upload' ); ?>" data-etryon-ts-text="recentPhoto" />
 								</div>
 							</div>
 						</div>
@@ -473,24 +469,18 @@ if ( ! defined( 'ABSPATH' ) ) {
 										<div class="etryon-tryon-upload-zone">
 											<div class="etryon-tryon-upload-actions">
 												<div class="etryon-tryon-upload-row">
-													<button type="button" class="etryon-tryon-btn etryon-tryon-action-btn etryon-tryon-upload-btn" tabindex="-1">
+													<button type="button" class="etryon-tryon-btn etryon-tryon-btn-primary etryon-tryon-action-btn etryon-tryon-upload-btn" tabindex="-1">
 														<svg class="etryon-tryon-btn-icon" viewBox="0 0 1024 1024" aria-hidden="true" focusable="false">
 															<path d="M554.666667 277.333333V469.333333h192v85.333334H554.666667v192h-85.333334V554.666667H277.333333v-85.333334H469.333333V277.333333h85.333334z"></path>
 														</svg>
 														<span class="etryon-tryon-btn-text" data-etryon-preview-text="uploadPhoto"><?php echo esc_html( $text_upload_photo_btn !== '' ? $text_upload_photo_btn : 'Upload Photo' ); ?></span>
-													</button>
-													<button type="button" class="etryon-tryon-btn etryon-tryon-action-btn etryon-tryon-camera-btn" tabindex="-1">
-														<svg class="etryon-tryon-btn-icon" viewBox="0 0 1024 1024" aria-hidden="true" focusable="false">
-															<path d="M336.298667 85.333333h351.402666l64 128H981.333333v682.666667H42.666667V213.333333h229.632l64-128z m52.736 85.333334l-64 128H128v512h768V298.666667h-197.034667l-64-128H389.034667zM512 405.333333a128 128 0 1 0 0 256 128 128 0 0 0 0-256z m-213.333333 128a213.333333 213.333333 0 1 1 426.666666 0 213.333333 213.333333 0 0 1-426.666666 0z"></path>
-														</svg>
-														<span class="etryon-tryon-btn-text" data-etryon-preview-text="takePhoto"><?php echo esc_html( $text_take_photo_btn !== '' ? $text_take_photo_btn : 'Take Photo' ); ?></span>
 													</button>
 												</div>
 												<button type="button" class="etryon-tryon-btn etryon-tryon-action-btn etryon-tryon-recent-btn" tabindex="-1">
 													<svg class="etryon-tryon-btn-icon" viewBox="0 0 1024 1024" aria-hidden="true" focusable="false">
 														<path d="M85.333333 85.333333h853.333334v426.666667h-85.333334V170.666667H170.666667v409.002666l213.333333-213.333333L614.997333 597.333333 554.666667 657.664l-170.666667-170.666667-213.333333 213.333334V853.333333h341.333333v85.333334H85.333333V85.333333z m578.005334 213.333334a42.666667 42.666667 0 1 0 0 85.333333 42.666667 42.666667 0 0 0 0-85.333333z m-128 42.666666a128 128 0 1 1 256 0 128 128 0 0 1-256 0zM853.333333 597.333333v170.666667h170.666667v85.333333h-170.666667v170.666667h-85.333333v-170.666667h-170.666667v-85.333333h170.666667v-170.666667h85.333333z"></path>
 													</svg>
-													<span class="etryon-tryon-btn-text" data-etryon-preview-text="recentPhoto"><?php echo esc_html( $text_recent_photo_btn !== '' ? $text_recent_photo_btn : 'Use Recent Photo' ); ?></span>
+													<span class="etryon-tryon-btn-text" data-etryon-preview-text="recentPhoto"><?php echo esc_html( $text_recent_photo_btn !== '' ? $text_recent_photo_btn : 'Use recent upload' ); ?></span>
 												</button>
 											</div>
 										</div>
@@ -567,24 +557,18 @@ if ( ! defined( 'ABSPATH' ) ) {
 										<div class="etryon-tryon-upload-zone">
 											<div class="etryon-tryon-upload-actions">
 												<div class="etryon-tryon-upload-row">
-													<button type="button" class="etryon-tryon-btn etryon-tryon-action-btn etryon-tryon-upload-btn" tabindex="-1">
+													<button type="button" class="etryon-tryon-btn etryon-tryon-btn-primary etryon-tryon-action-btn etryon-tryon-upload-btn" tabindex="-1">
 														<svg class="etryon-tryon-btn-icon" viewBox="0 0 1024 1024" aria-hidden="true" focusable="false">
 															<path d="M554.666667 277.333333V469.333333h192v85.333334H554.666667v192h-85.333334V554.666667H277.333333v-85.333334H469.333333V277.333333h85.333334z"></path>
 														</svg>
 														<span class="etryon-tryon-btn-text" data-etryon-preview-text="uploadPhoto"><?php echo esc_html( $text_upload_photo_btn !== '' ? $text_upload_photo_btn : 'Upload Photo' ); ?></span>
-													</button>
-													<button type="button" class="etryon-tryon-btn etryon-tryon-action-btn etryon-tryon-camera-btn" tabindex="-1">
-														<svg class="etryon-tryon-btn-icon" viewBox="0 0 1024 1024" aria-hidden="true" focusable="false">
-															<path d="M336.298667 85.333333h351.402666l64 128H981.333333v682.666667H42.666667V213.333333h229.632l64-128z m52.736 85.333334l-64 128H128v512h768V298.666667h-197.034667l-64-128H389.034667zM512 405.333333a128 128 0 1 0 0 256 128 128 0 0 0 0-256z m-213.333333 128a213.333333 213.333333 0 1 1 426.666666 0 213.333333 213.333333 0 0 1-426.666666 0z"></path>
-														</svg>
-														<span class="etryon-tryon-btn-text" data-etryon-preview-text="takePhoto"><?php echo esc_html( $text_take_photo_btn !== '' ? $text_take_photo_btn : 'Take Photo' ); ?></span>
 													</button>
 												</div>
 												<button type="button" class="etryon-tryon-btn etryon-tryon-action-btn etryon-tryon-recent-btn" tabindex="-1">
 													<svg class="etryon-tryon-btn-icon" viewBox="0 0 1024 1024" aria-hidden="true" focusable="false">
 														<path d="M85.333333 85.333333h853.333334v426.666667h-85.333334V170.666667H170.666667v409.002666l213.333333-213.333333L614.997333 597.333333 554.666667 657.664l-170.666667-170.666667-213.333333 213.333334V853.333333h341.333333v85.333334H85.333333V85.333333z m578.005334 213.333334a42.666667 42.666667 0 1 0 0 85.333333 42.666667 42.666667 0 0 0 0-85.333333z m-128 42.666666a128 128 0 1 1 256 0 128 128 0 0 1-256 0zM853.333333 597.333333v170.666667h170.666667v85.333333h-170.666667v170.666667h-85.333333v-170.666667h-170.666667v-85.333333h170.666667v-170.666667h85.333333z"></path>
 													</svg>
-													<span class="etryon-tryon-btn-text" data-etryon-preview-text="recentPhoto"><?php echo esc_html( $text_recent_photo_btn !== '' ? $text_recent_photo_btn : 'Use Recent Photo' ); ?></span>
+													<span class="etryon-tryon-btn-text" data-etryon-preview-text="recentPhoto"><?php echo esc_html( $text_recent_photo_btn !== '' ? $text_recent_photo_btn : 'Use recent upload' ); ?></span>
 												</button>
 											</div>
 										</div>

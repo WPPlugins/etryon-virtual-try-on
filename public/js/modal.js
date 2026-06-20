@@ -1460,8 +1460,6 @@
 
 		var uploadBtnText = modal.find('.etryon-tryon-upload-btn .etryon-tryon-btn-text');
 		if (uploadBtnText && uploadBtnText.length && s.uploadPhotoBtn) uploadBtnText.text(s.uploadPhotoBtn);
-		var cameraBtnText = modal.find('.etryon-tryon-camera-btn .etryon-tryon-btn-text');
-		if (cameraBtnText && cameraBtnText.length && s.takePhotoBtn) cameraBtnText.text(s.takePhotoBtn);
 		var recentBtnText = modal.find('.etryon-tryon-recent-btn .etryon-tryon-btn-text');
 		if (recentBtnText && recentBtnText.length && s.recentPhotoBtn) recentBtnText.text(s.recentPhotoBtn);
 
@@ -1564,10 +1562,8 @@
 		closeCameraLayer();
 		var $camBtn = modal.find('.etryon-tryon-camera-btn');
 		$camBtn.off('click.etryonCapture');
-		var s = (window.etryonTryon && window.etryonTryon.strings) || {};
-		var takeLabel = s.takePhotoBtn || 'Take Photo';
 		var $camTxt = $camBtn.find('.etryon-tryon-btn-text');
-		if ($camTxt.length) $camTxt.text(takeLabel);
+		if ($camTxt.length) $camTxt.text('');
 	}
 
 	modal.on('click', '.etryon-tryon-camera-fullscreen-close', function (e) {

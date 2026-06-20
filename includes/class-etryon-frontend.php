@@ -106,9 +106,8 @@ class Etryon_Frontend {
 				'animText1' => $this->get_text( 'etryon_text_upload_hint', __( 'Upload a clear full-body front photo', 'etryon-virtual-try-on' ) ),
 				'animText2' => $this->get_text( 'etryon_text_anim2', __( 'See your virtual try-on instantly', 'etryon-virtual-try-on' ) ),
 				'uploadPhotoBtn' => $this->get_text( 'etryon_text_upload_photo_btn', __( 'Upload Photo', 'etryon-virtual-try-on' ) ),
-				'takePhotoBtn' => $this->get_text( 'etryon_text_take_photo_btn', __( 'Take Photo', 'etryon-virtual-try-on' ) ),
 				'capturePhotoBtn' => $this->get_text( 'etryon_text_capture_photo_btn', __( 'Capture', 'etryon-virtual-try-on' ) ),
-				'recentPhotoBtn' => $this->get_text( 'etryon_text_recent_photo_btn', __( 'Use Recent Photo', 'etryon-virtual-try-on' ) ),
+				'recentPhotoBtn' => $this->get_text( 'etryon_text_recent_photo_btn', __( 'Use recent upload', 'etryon-virtual-try-on' ) ),
 				'generateNowBtn' => $this->get_text( 'etryon_text_generate_now_btn', __( 'Try it on now', 'etryon-virtual-try-on' ) ),
 				'preparingTryOn' => $this->get_text( 'etryon_text_preparing_tryon', __( 'Preparing try-on', 'etryon-virtual-try-on' ) ),
 				'processingImage' => $this->get_text( 'etryon_text_processing_image', __( 'Processing image', 'etryon-virtual-try-on' ) ),
@@ -366,7 +365,11 @@ EOT;
 	}
 
 	private function get_text( $key, $default ) {
-		return Etryon_I18n::translate_option( $key, $default );
+		$value = Etryon_I18n::translate_option( $key, $default );
+		if ( 'etryon_text_recent_photo_btn' === $key && 'Use Recent Photo' === $value ) {
+			return __( 'Use recent upload', 'etryon-virtual-try-on' );
+		}
+		return $value;
 	}
 
 	private function get_current_product() {

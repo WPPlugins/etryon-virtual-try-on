@@ -427,7 +427,6 @@ class Etryon_Settings {
 					'etryon_text_modal_title',
 					'etryon_text_step1',
 					'etryon_text_upload_photo_btn',
-					'etryon_text_take_photo_btn',
 					'etryon_text_recent_photo_btn',
 				),
 				'styles' => array(),

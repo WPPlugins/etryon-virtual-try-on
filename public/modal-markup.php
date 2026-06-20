@@ -91,17 +91,11 @@ $etryon_recent_enabled = (int) get_option( 'etryon_recent_uploads_enabled', 1 );
 				<input type="file" id="etryon-tryon-file" accept="image/*" class="etryon-tryon-file-hidden" tabindex="-1" aria-hidden="true" />
 				<div class="etryon-tryon-upload-actions">
 					<div class="etryon-tryon-upload-row">
-						<button type="button" class="etryon-tryon-btn etryon-tryon-action-btn etryon-tryon-upload-btn">
+						<button type="button" class="etryon-tryon-btn etryon-tryon-btn-primary etryon-tryon-action-btn etryon-tryon-upload-btn">
 							<svg class="etryon-tryon-btn-icon" viewBox="0 0 1024 1024" aria-hidden="true" focusable="false">
 								<path d="M554.666667 277.333333V469.333333h192v85.333334H554.666667v192h-85.333334V554.666667H277.333333v-85.333334H469.333333V277.333333h85.333334z"></path>
 							</svg>
 							<span class="etryon-tryon-btn-text"><?php esc_html_e( 'Upload Photo', 'etryon-virtual-try-on' ); ?></span>
-						</button>
-						<button type="button" class="etryon-tryon-btn etryon-tryon-action-btn etryon-tryon-camera-btn">
-							<svg class="etryon-tryon-btn-icon" viewBox="0 0 1024 1024" aria-hidden="true" focusable="false">
-								<path d="M336.298667 85.333333h351.402666l64 128H981.333333v682.666667H42.666667V213.333333h229.632l64-128z m52.736 85.333334l-64 128H128v512h768V298.666667h-197.034667l-64-128H389.034667zM512 405.333333a128 128 0 1 0 0 256 128 128 0 0 0 0-256z m-213.333333 128a213.333333 213.333333 0 1 1 426.666666 0 213.333333 213.333333 0 0 1-426.666666 0z"></path>
-							</svg>
-							<span class="etryon-tryon-btn-text"><?php esc_html_e( 'Take Photo', 'etryon-virtual-try-on' ); ?></span>
 						</button>
 					</div>
 					<?php if ( $etryon_recent_enabled ) : ?>
@@ -109,7 +103,7 @@ $etryon_recent_enabled = (int) get_option( 'etryon_recent_uploads_enabled', 1 );
 							<svg class="etryon-tryon-btn-icon" viewBox="0 0 1024 1024" aria-hidden="true" focusable="false">
 								<path d="M85.333333 85.333333h853.333334v426.666667h-85.333334V170.666667H170.666667v409.002666l213.333333-213.333333L614.997333 597.333333 554.666667 657.664l-170.666667-170.666667-213.333333 213.333334V853.333333h341.333333v85.333334H85.333333V85.333333z m578.005334 213.333334a42.666667 42.666667 0 1 0 0 85.333333 42.666667 42.666667 0 0 0 0-85.333333z m-128 42.666666a128 128 0 1 1 256 0 128 128 0 0 1-256 0zM853.333333 597.333333v170.666667h170.666667v85.333333h-170.666667v170.666667h-85.333333v-170.666667h-170.666667v-85.333333h170.666667v-170.666667h85.333333z"></path>
 							</svg>
-							<span class="etryon-tryon-btn-text"><?php esc_html_e( 'Use Recent Photo', 'etryon-virtual-try-on' ); ?></span>
+							<span class="etryon-tryon-btn-text"><?php esc_html_e( 'Use recent upload', 'etryon-virtual-try-on' ); ?></span>
 						</button>
 					<?php endif; ?>
 				</div>
