@@ -1737,17 +1737,7 @@
 		}
 
 		function extractCurrencyAmounts(text) {
-			var t = String(text || '');
-			var re = /([$€£])\s*\d+(?:[.,]\d{2})?/g;
-			var matches = t.match(re);
-			if (!matches || !matches.length) return [];
-			return matches
-				.map(function (m) {
-					return m.replace(/\s+/g, '');
-				})
-				.filter(function (m) {
-					return !!m;
-				});
+			return extractPriceTokens(text);
 		}
 
 		function looksLikeRangeText(rawText) {
@@ -1809,9 +1799,7 @@
 
 		var priceFromDom = '';
 		var priceContainer = document.querySelector('.summary .price, .entry-summary .price, .price');
-		if (priceContainer) {
-			priceFromDom = (priceContainer.textContent || '').trim();
-		}
+		if (priceContainer) priceFromDom = getVisibleText(priceContainer);
 
 		var form = $('form.variations_form').first();
 		var hasVariations = !!form.length;
@@ -1861,18 +1849,12 @@
 		var labels = addToCartLabel.add(imageViewerAddToCartLabel);
 		if (!labels.length || !addToCartBaseText) return;
 		function extractCurrencyAmounts(text) {
-			var t = String(text || '');
-			var re = /([$€£])\s*\d+(?:[.,]\d{2})?/g;
-			var matches = t.match(re);
-			if (!matches || !matches.length) return [];
-			return matches.map(function (m) { return m.replace(/\s+/g, ''); }).filter(Boolean);
+			return extractPriceTokens(text);
 		}
 
 		var priceContainer = document.querySelector('.summary .price, .entry-summary .price, .price');
 		var priceFromDom = '';
-		if (priceContainer) {
-			priceFromDom = (priceContainer.textContent || '').trim();
-		}
+		if (priceContainer) priceFromDom = getVisibleText(priceContainer);
 
 		var form = $('form.variations_form').first();
 		var hasVariations = !!form.length;
@@ -2293,22 +2275,48 @@
 		return textarea.value;
 	}
 
-	function compactPriceText(value) {
-		var text = decodeHtmlEntities(value || '').trim();
-		if (!text) return '';
-		text = text
+	function normalizePriceSourceText(value) {
+		return decodeHtmlEntities(value || '')
 			.replace(/\b(?:Original price was|Current price is):?/gi, ' ')
-			.replace(/([0-9])\.(?=\s*[$€£¥])/g, '$1 ')
+			.replace(/([0-9])\.(?=\s*(?:Rp|IDR|USD|EUR|GBP|JPY|CNY|AUD|CAD|SGD|MYR|THB|PHP|INR|KRW|[$€£¥₹₩₱฿]))/gi, '$1 ')
 			.replace(/\s+/g, ' ')
 			.trim();
-		var prices = text.match(/[$€£¥]\s*\d[\d,]*(?:\.\d{1,2})?/g);
-		if (!prices || prices.length < 2) return text;
+	}
+
+	function getVisibleText(element) {
+		if (!element) return '';
+		var clone = element.cloneNode(true);
+		$(clone)
+			.find('.screen-reader-text, .sr-only, .visually-hidden, [aria-hidden="true"]')
+			.remove();
+		return normalizePriceSourceText(clone.textContent || '');
+	}
+
+	function extractPriceTokens(value) {
+		var text = normalizePriceSourceText(value);
+		if (!text) return [];
+		var currencyCodes = '(?:Rp|IDR|USD|EUR|GBP|JPY|CNY|AUD|CAD|SGD|MYR|THB|PHP|INR|KRW)';
+		var currencySymbols = '[$€£¥₹₩₱฿]';
+		var number = '\\d[\\d.,]*(?:\\.\\d{1,2})?';
+		var re = new RegExp('(?:' + currencySymbols + '\\s*' + number + '|' + currencyCodes + '\\s*' + number + '|' + number + '\\s*' + currencyCodes + ')', 'gi');
+		var matches = text.match(re);
+		if (!matches || !matches.length) return [];
 		var unique = [];
-		prices.forEach(function (price) {
-			var normalized = price.replace(/\s+/g, '');
-			if (unique.indexOf(normalized) === -1) unique.push(normalized);
+		matches.forEach(function (match) {
+			var token = match.replace(/\s+/g, ' ').replace(/\s+([.,])/g, '$1').replace(/[.,]+$/g, '').trim();
+			var normalized = token.replace(/\s+/g, '').toLowerCase();
+			if (token && unique.map(function (item) { return item.normalized; }).indexOf(normalized) === -1) {
+				unique.push({ normalized: normalized, token: token });
+			}
 		});
-		return unique.length ? unique.join(' ') : text;
+		return unique.map(function (item) { return item.token; });
+	}
+
+	function compactPriceText(value) {
+		var text = normalizePriceSourceText(value || '');
+		if (!text) return '';
+		var prices = extractPriceTokens(text);
+		return prices.length ? prices.join(' ') : text;
 	}
 
 	function setImageViewerProductDetails(details) {

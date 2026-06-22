@@ -188,22 +188,34 @@
   width: 36px;
   height: 36px;
   border-radius: var(--etryon-radius-sm);
-  border: 1px solid var(--etryon-border);
-  background: transparent;
+  border: 1px solid var(--etryon-border) !important;
+  background: color-mix(in srgb, var(--etryon-surface-raised) 94%, transparent) !important;
+  background-color: color-mix(in srgb, var(--etryon-surface-raised) 94%, transparent) !important;
+  color: var(--etryon-text) !important;
+  -webkit-text-fill-color: var(--etryon-text) !important;
   cursor: pointer;
   transition: all var(--etryon-transition);
 }
 
 .etryon-tryon-header-icon:hover {
-  background: var(--etryon-surface-raised);
-  border-color: var(--etryon-border-strong);
+  background: color-mix(in srgb, var(--etryon-primary-bg) 8%, var(--etryon-surface-raised)) !important;
+  background-color: color-mix(in srgb, var(--etryon-primary-bg) 8%, var(--etryon-surface-raised)) !important;
+  border-color: color-mix(in srgb, var(--etryon-primary-bg) 36%, var(--etryon-border)) !important;
+  color: var(--etryon-text) !important;
+  -webkit-text-fill-color: var(--etryon-text) !important;
 }
 
 .etryon-tryon-header-icon-svg {
   width: 18px;
   height: 18px;
   display: block;
-  fill: var(--etryon-text);
+  color: currentColor !important;
+  fill: currentColor !important;
+}
+
+.etryon-tryon-header-icon-svg path {
+  color: currentColor !important;
+  fill: currentColor !important;
 }
 
 .etryon-tryon-header-titlebar {
@@ -251,17 +263,33 @@
 .etryon-tryon-back-btn {
   display: flex;
   align-items: center;
-  border: none;
-  background: transparent;
-  padding: 0 6px 0 0;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--etryon-border) !important;
+  border-radius: var(--etryon-radius-sm);
+  background: color-mix(in srgb, var(--etryon-surface-raised) 94%, transparent) !important;
+  background-color: color-mix(in srgb, var(--etryon-surface-raised) 94%, transparent) !important;
+  padding: 0;
   cursor: pointer;
-  color: var(--etryon-text);
+  color: var(--etryon-text) !important;
+  -webkit-text-fill-color: var(--etryon-text) !important;
+  transition: all var(--etryon-transition);
+}
+
+.etryon-tryon-back-btn:hover {
+  background: color-mix(in srgb, var(--etryon-primary-bg) 8%, var(--etryon-surface-raised)) !important;
+  background-color: color-mix(in srgb, var(--etryon-primary-bg) 8%, var(--etryon-surface-raised)) !important;
+  border-color: color-mix(in srgb, var(--etryon-primary-bg) 36%, var(--etryon-border)) !important;
+  color: var(--etryon-text) !important;
+  -webkit-text-fill-color: var(--etryon-text) !important;
 }
 
 .etryon-tryon-back-icon {
   width: 18px;
   height: 18px;
-  fill: currentColor;
+  color: currentColor !important;
+  fill: currentColor !important;
 }
 
 .etryon-tryon-header-left {
@@ -323,12 +351,17 @@
 
 .etryon-tryon-look-strip {
   margin-bottom: var(--etryon-space-3);
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
 }
 
 .etryon-tryon-look-stage {
   position: relative;
   width: 100%;
+  max-width: 100%;
   height: 196px;
+  box-sizing: border-box;
   border-radius: var(--etryon-radius-md);
   overflow: hidden;
   background: var(--etryon-surface-raised);
@@ -595,8 +628,17 @@
 
 .etryon-tryon-upload-zone {
   --etryon-upload-action-gap: 18px;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
   margin-top: var(--etryon-upload-action-gap);
   margin-bottom: var(--etryon-upload-action-gap);
+}
+
+.etryon-tryon-upload-zone *,
+.etryon-tryon-upload-zone *::before,
+.etryon-tryon-upload-zone *::after {
+  box-sizing: border-box;
 }
 
 body.etryon-tryon-camera-fs-open {
@@ -960,23 +1002,46 @@ body.etryon-tryon-camera-fs-open {
   gap: 8px;
   min-height: 54px;
   padding-inline: 16px;
-  border-color: color-mix(in srgb, var(--etryon-primary-bg) 34%, var(--etryon-border));
-  background: color-mix(in srgb, var(--etryon-surface-raised) 88%, transparent);
-  box-shadow: none;
+  border-color: color-mix(in srgb, var(--etryon-primary-bg) 34%, var(--etryon-border)) !important;
+  background: var(--etryon-surface-raised) !important;
+  background-color: var(--etryon-surface-raised) !important;
+  background-image: none !important;
+  color: var(--etryon-text) !important;
+  -webkit-text-fill-color: var(--etryon-text) !important;
+  box-shadow: none !important;
 }
 
 .etryon-tryon-recent-btn:hover {
-  border-color: color-mix(in srgb, var(--etryon-primary-bg) 56%, var(--etryon-border));
-  background: color-mix(in srgb, var(--etryon-primary-bg) 7%, var(--etryon-surface-raised));
-  box-shadow: 0 8px 18px rgba(15, 23, 42, 0.06);
+  border-color: color-mix(in srgb, var(--etryon-primary-bg) 56%, var(--etryon-border)) !important;
+  background: color-mix(in srgb, var(--etryon-primary-bg) 7%, var(--etryon-surface-raised)) !important;
+  background-color: color-mix(in srgb, var(--etryon-primary-bg) 7%, var(--etryon-surface-raised)) !important;
+  background-image: none !important;
+  color: var(--etryon-text) !important;
+  -webkit-text-fill-color: var(--etryon-text) !important;
+  box-shadow: 0 8px 18px rgba(15, 23, 42, 0.06) !important;
 }
 
 .etryon-tryon-recent-btn .etryon-tryon-btn-icon {
   margin-bottom: 0;
+  color: var(--etryon-text) !important;
+  fill: currentColor !important;
 }
 
-.etryon-tryon-recent-btn .etryon-tryon-btn-text {
+.etryon-tryon-recent-btn svg,
+.etryon-tryon-recent-btn path,
+.etryon-tryon-recent-btn:hover svg,
+.etryon-tryon-recent-btn:hover path {
+  color: var(--etryon-text) !important;
+  fill: currentColor !important;
+}
+
+.etryon-tryon-recent-btn .etryon-tryon-btn-text,
+.etryon-tryon-recent-btn:hover .etryon-tryon-btn-text,
+.etryon-tryon-recent-btn:hover .etryon-tryon-btn-icon {
   font-size: 11px;
+  color: var(--etryon-text) !important;
+  -webkit-text-fill-color: var(--etryon-text) !important;
+  opacity: 1 !important;
 }
 
 

@@ -545,6 +545,7 @@ EOT;
 		$price_html     = (string) $product->get_price_html();
 		$price_text     = '';
 		if ( $price_html !== '' ) {
+			$price_html = preg_replace( '/<span[^>]*class=["\'][^"\']*(?:screen-reader-text|sr-only|visually-hidden)[^"\']*["\'][^>]*>.*?<\/span>/is', '', $price_html );
 			$price_text = wp_strip_all_tags( $price_html );
 			$price_text = trim( preg_replace( '/\s+/', ' ', (string) $price_text ) );
 		}
