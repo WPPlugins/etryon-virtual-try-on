@@ -53,6 +53,55 @@ class Etryon_Admin {
 		return Etryon_Api::normalize_domain_host( $input );
 	}
 
+	private function backfill_recent_generation_seconds( $table, $week_start ) {
+		global $wpdb;
+
+		$rows = $wpdb->get_results(
+			$wpdb->prepare(
+				"SELECT task_id FROM %i
+				WHERE user_acknowledged = 1
+					AND status = 'succeeded'
+					AND created_at >= %s
+					AND (generation_seconds IS NULL OR generation_seconds = 0)
+				ORDER BY created_at DESC
+				LIMIT 20",
+				$table,
+				$week_start
+			),
+			ARRAY_A
+		);
+
+		if ( empty( $rows ) ) {
+			return;
+		}
+
+		$api = new Etryon_Api();
+		foreach ( $rows as $row ) {
+			$task_id = isset( $row['task_id'] ) ? (string) $row['task_id'] : '';
+			if ( '' === $task_id ) {
+				continue;
+			}
+
+			$status = $api->get_task_status( $task_id );
+			if ( empty( $status['generation_seconds'] ) ) {
+				continue;
+			}
+
+			$seconds = max( 0, (int) $status['generation_seconds'] );
+			if ( $seconds <= 0 ) {
+				continue;
+			}
+
+			$wpdb->update(
+				$table,
+				array( 'generation_seconds' => $seconds ),
+				array( 'task_id' => $task_id ),
+				array( '%d' ),
+				array( '%s' )
+			);
+		}
+	}
+
 	private function handle_dashboard_post() {
 		if ( ! $this->is_etryon_admin_page() || ! current_user_can( 'manage_options' ) ) {
 			return;
@@ -325,6 +374,7 @@ class Etryon_Admin {
 		if ( $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $table ) ) === $table ) {
 			$analytics_week_start     = gmdate( 'Y-m-d H:i:s', time() - 7 * DAY_IN_SECONDS );
 			$analytics_previous_start = gmdate( 'Y-m-d H:i:s', time() - 14 * DAY_IN_SECONDS );
+			$this->backfill_recent_generation_seconds( $table, $analytics_week_start );
 			$task_metrics             = $wpdb->get_row(
 				$wpdb->prepare(
 					"SELECT
@@ -334,7 +384,11 @@ class Etryon_Admin {
 						SUM(CASE WHEN created_at >= %s AND created_at < %s THEN 1 ELSE 0 END) AS previous_total,
 						SUM(CASE WHEN created_at >= %s AND created_at < %s AND status = 'succeeded' THEN 1 ELSE 0 END) AS previous_success,
 						SUM(CASE WHEN created_at >= %s AND created_at < %s AND status = 'failed' THEN 1 ELSE 0 END) AS previous_failed,
-						AVG(CASE WHEN created_at >= %s AND status = 'succeeded' AND completed_at IS NOT NULL AND completed_at >= created_at THEN TIMESTAMPDIFF(SECOND, created_at, completed_at) ELSE NULL END) AS average_seconds
+						AVG(CASE
+							WHEN created_at >= %s AND status = 'succeeded' AND generation_seconds IS NOT NULL THEN generation_seconds
+							WHEN created_at >= %s AND status = 'succeeded' AND completed_at IS NOT NULL AND completed_at >= created_at THEN TIMESTAMPDIFF(SECOND, created_at, completed_at)
+							ELSE NULL
+						END) AS average_seconds
 					FROM %i
 					WHERE user_acknowledged = 1
 						AND created_at >= %s",
@@ -346,6 +400,7 @@ class Etryon_Admin {
 					$analytics_previous_start,
 					$analytics_week_start,
 					$analytics_previous_start,
+					$analytics_week_start,
 					$analytics_week_start,
 					$analytics_week_start,
 					$table,

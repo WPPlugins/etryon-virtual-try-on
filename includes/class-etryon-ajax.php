@@ -1235,6 +1235,7 @@ class Etryon_Ajax {
 		$variation_id      = isset( $item['variation_id'] ) ? absint( $item['variation_id'] ) : 0;
 		$row_status        = isset( $item['status'] ) ? (string) $item['status'] : 'pending';
 		$result_image_url  = isset( $item['result_image_url'] ) ? (string) $item['result_image_url'] : '';
+		$generation_seconds = isset( $item['generation_seconds'] ) && null !== $item['generation_seconds'] ? max( 0, (int) $item['generation_seconds'] ) : null;
 		if ( ! in_array( $row_status, array( 'pending', 'succeeded', 'failed' ), true ) ) {
 			$row_status = 'pending';
 		}
@@ -1267,6 +1268,7 @@ class Etryon_Ajax {
 					'variation_id'      => $variation_id,
 					'status'            => $row_status,
 					'result_image_url'  => $result_image_url,
+					'generation_seconds' => $generation_seconds,
 					'user_acknowledged' => 0,
 					'created_at'        => current_time( 'mysql' ),
 					'expires_at'        => $expires_at,
@@ -1280,6 +1282,9 @@ class Etryon_Ajax {
 		}
 		if ( '' !== $result_image_url ) {
 			$update['result_image_url'] = $result_image_url;
+		}
+		if ( null !== $generation_seconds ) {
+			$update['generation_seconds'] = $generation_seconds;
 		}
 		$wpdb->update(
 			$table,
@@ -1392,6 +1397,7 @@ class Etryon_Ajax {
 
 		$api_status = isset( $result['status'] ) ? (string) $result['status'] : 'pending';
 		$result_url = isset( $result['result_url'] ) ? (string) $result['result_url'] : '';
+		$generation_seconds = isset( $result['generation_seconds'] ) && null !== $result['generation_seconds'] ? max( 0, (int) $result['generation_seconds'] ) : null;
 
 		set_transient( 'etryon_cr_' . md5( $client_request_id ), $task_id, 900 );
 		delete_transient( 'etryon_cr_err_' . md5( $client_request_id ) );
@@ -1403,6 +1409,7 @@ class Etryon_Ajax {
 			'error_message' => '',
 			'product_id'    => $product_id,
 			'variation_id'  => $variation_id,
+			'generation_seconds' => $generation_seconds,
 		);
 
 		$row_status = ( 'succeeded' === $api_status && '' !== $result_url ) ? 'succeeded' : 'pending';
@@ -1416,6 +1423,7 @@ class Etryon_Ajax {
 				'variation_id'      => $variation_id,
 				'status'            => $row_status,
 				'result_image_url'  => $result_url,
+				'generation_seconds' => $generation_seconds,
 			)
 		);
 

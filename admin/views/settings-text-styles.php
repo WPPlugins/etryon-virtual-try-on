@@ -444,24 +444,24 @@ if ( ! defined( 'ABSPATH' ) ) {
 										</div>
 									</div>
 									<div class="etryon-tryon-look-strip">
-										<div class="etryon-tryon-look-stage">
-											<div class="etryon-tryon-look-layer etryon-tryon-look-layer-casual">
-												<img src="<?php echo esc_url( ETRYON_TRYON_PLUGIN_URL . 'public/images/1.png' ); ?>" alt="" />
+										<div class="etryon-tryon-look-stage" aria-hidden="true">
+											<div class="etryon-tryon-look-panel etryon-tryon-look-panel-photo">
+												<div class="etryon-tryon-look-panel-inner">
+													<img class="etryon-tryon-look-panel-img" src="<?php echo esc_url( ETRYON_TRYON_PLUGIN_URL . 'public/images/1.png' ); ?>" alt="" />
+													<div class="etryon-tryon-look-panel-caption"><?php esc_html_e( 'Upload your photo', 'etryon-virtual-try-on' ); ?></div>
+												</div>
 											</div>
-											<div class="etryon-tryon-look-layer etryon-tryon-look-layer-dress">
-												<img src="<?php echo esc_url( ETRYON_TRYON_PLUGIN_URL . 'public/images/2.png' ); ?>" alt="" />
+											<div class="etryon-tryon-look-panel etryon-tryon-look-panel-product">
+												<div class="etryon-tryon-look-panel-inner">
+													<img class="etryon-tryon-look-panel-img" src="<?php echo esc_url( ETRYON_TRYON_PLUGIN_URL . 'public/images/2.png' ); ?>" alt="" />
+													<div class="etryon-tryon-look-panel-caption"><?php esc_html_e( 'The item', 'etryon-virtual-try-on' ); ?></div>
+												</div>
 											</div>
-											<div class="etryon-tryon-look-layer etryon-tryon-look-layer-result">
-												<img src="<?php echo esc_url( ETRYON_TRYON_PLUGIN_URL . 'public/images/3.png' ); ?>" alt="" />
-											</div>
-											<div class="etryon-tryon-look-plus" aria-hidden="true">
-												<svg viewBox="0 0 24 24" focusable="false">
-													<path d="M12 6v12M6 12h12" />
-												</svg>
-											</div>
-											<div class="etryon-tryon-look-scan-line" aria-hidden="true"></div>
-											<div class="etryon-tryon-look-status" aria-hidden="true">
-												<span class="etryon-tryon-look-status-text">PROCESSING RENDERS</span>
+											<div class="etryon-tryon-look-panel etryon-tryon-look-panel-result">
+												<div class="etryon-tryon-look-panel-inner">
+													<img class="etryon-tryon-look-panel-img" src="<?php echo esc_url( ETRYON_TRYON_PLUGIN_URL . 'public/images/3.png' ); ?>" alt="" />
+													<div class="etryon-tryon-look-panel-caption"><?php esc_html_e( 'See how this looks on you before buying', 'etryon-virtual-try-on' ); ?></div>
+												</div>
 											</div>
 										</div>
 									</div>
@@ -488,15 +488,19 @@ if ( ! defined( 'ABSPATH' ) ) {
 									<div class="etryon-tryon-product-card">
 										<div class="etryon-tryon-product-card-inner">
 											<div class="etryon-tryon-product-card-info">
-												<p class="etryon-tryon-product-card-name">Product name</p>
-												<p class="etryon-tryon-product-card-price" style="display:block;">$49.00</p>
+												<p class="etryon-tryon-product-card-kicker"><?php esc_html_e( 'Trying on', 'etryon-virtual-try-on' ); ?></p>
+												<p class="etryon-tryon-product-card-name">Silk Slip Dress</p>
+												<p class="etryon-tryon-product-card-price" style="display:block;">
+													<span class="etryon-tryon-product-price-original">$49.90</span>
+													<span class="etryon-tryon-product-price-current">$39.90</span>
+												</p>
 											</div>
 											<div class="etryon-tryon-product-card-img-wrap">
-												<div
+												<img
 													class="etryon-tryon-product-card-img"
-													aria-hidden="true"
-													style="display:block;width:56px;height:56px;border-radius:14px;border:1px solid rgba(15,23,42,0.08);background:radial-gradient(circle at 25% 22%, rgba(255,255,255,0.95), transparent 62%), rgba(15,23,42,0.12);"
-												></div>
+													src="<?php echo esc_url( ETRYON_TRYON_PLUGIN_URL . 'public/images/2.png' ); ?>"
+													alt=""
+												/>
 											</div>
 										</div>
 									</div>
@@ -532,24 +536,24 @@ if ( ! defined( 'ABSPATH' ) ) {
 										</div>
 									</div>
 									<div class="etryon-tryon-look-strip">
-										<div class="etryon-tryon-look-stage">
-											<div class="etryon-tryon-look-layer etryon-tryon-look-layer-casual">
-												<img src="<?php echo esc_url( ETRYON_TRYON_PLUGIN_URL . 'public/images/1.png' ); ?>" alt="" />
+										<div class="etryon-tryon-look-stage" aria-hidden="true">
+											<div class="etryon-tryon-look-panel etryon-tryon-look-panel-photo">
+												<div class="etryon-tryon-look-panel-inner">
+													<img class="etryon-tryon-look-panel-img" src="<?php echo esc_url( ETRYON_TRYON_PLUGIN_URL . 'public/images/1.png' ); ?>" alt="" />
+													<div class="etryon-tryon-look-panel-caption"><?php esc_html_e( 'Upload your photo', 'etryon-virtual-try-on' ); ?></div>
+												</div>
 											</div>
-											<div class="etryon-tryon-look-layer etryon-tryon-look-layer-dress">
-												<img src="<?php echo esc_url( ETRYON_TRYON_PLUGIN_URL . 'public/images/2.png' ); ?>" alt="" />
+											<div class="etryon-tryon-look-panel etryon-tryon-look-panel-product">
+												<div class="etryon-tryon-look-panel-inner">
+													<img class="etryon-tryon-look-panel-img" src="<?php echo esc_url( ETRYON_TRYON_PLUGIN_URL . 'public/images/2.png' ); ?>" alt="" />
+													<div class="etryon-tryon-look-panel-caption"><?php esc_html_e( 'The item', 'etryon-virtual-try-on' ); ?></div>
+												</div>
 											</div>
-											<div class="etryon-tryon-look-layer etryon-tryon-look-layer-result">
-												<img src="<?php echo esc_url( ETRYON_TRYON_PLUGIN_URL . 'public/images/3.png' ); ?>" alt="" />
-											</div>
-											<div class="etryon-tryon-look-plus" aria-hidden="true">
-												<svg viewBox="0 0 24 24" focusable="false">
-													<path d="M12 6v12M6 12h12" />
-												</svg>
-											</div>
-											<div class="etryon-tryon-look-scan-line" aria-hidden="true"></div>
-											<div class="etryon-tryon-look-status" aria-hidden="true">
-												<span class="etryon-tryon-look-status-text">PROCESSING RENDERS</span>
+											<div class="etryon-tryon-look-panel etryon-tryon-look-panel-result">
+												<div class="etryon-tryon-look-panel-inner">
+													<img class="etryon-tryon-look-panel-img" src="<?php echo esc_url( ETRYON_TRYON_PLUGIN_URL . 'public/images/3.png' ); ?>" alt="" />
+													<div class="etryon-tryon-look-panel-caption"><?php esc_html_e( 'See how this looks on you before buying', 'etryon-virtual-try-on' ); ?></div>
+												</div>
 											</div>
 										</div>
 									</div>
@@ -576,15 +580,19 @@ if ( ! defined( 'ABSPATH' ) ) {
 									<div class="etryon-tryon-product-card">
 										<div class="etryon-tryon-product-card-inner">
 											<div class="etryon-tryon-product-card-info">
-												<p class="etryon-tryon-product-card-name">Product name</p>
-												<p class="etryon-tryon-product-card-price" style="display:block;">$49.00</p>
+												<p class="etryon-tryon-product-card-kicker"><?php esc_html_e( 'Trying on', 'etryon-virtual-try-on' ); ?></p>
+												<p class="etryon-tryon-product-card-name">Silk Slip Dress</p>
+												<p class="etryon-tryon-product-card-price" style="display:block;">
+													<span class="etryon-tryon-product-price-original">$49.90</span>
+													<span class="etryon-tryon-product-price-current">$39.90</span>
+												</p>
 											</div>
 											<div class="etryon-tryon-product-card-img-wrap">
-												<div
+												<img
 													class="etryon-tryon-product-card-img"
-													aria-hidden="true"
-													style="display:block;width:56px;height:56px;border-radius:14px;border:1px solid rgba(15,23,42,0.08);background:radial-gradient(circle at 25% 22%, rgba(255,255,255,0.95), transparent 62%), rgba(15,23,42,0.12);"
-												></div>
+													src="<?php echo esc_url( ETRYON_TRYON_PLUGIN_URL . 'public/images/2.png' ); ?>"
+													alt=""
+												/>
 											</div>
 										</div>
 									</div>

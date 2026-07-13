@@ -32,6 +32,7 @@ class Etryon_DB {
 			error_message TEXT DEFAULT NULL,
 			created_at DATETIME NOT NULL,
 			completed_at DATETIME DEFAULT NULL,
+			generation_seconds INT UNSIGNED DEFAULT NULL,
 			expires_at DATETIME DEFAULT NULL,
 			user_acknowledged TINYINT(1) NOT NULL DEFAULT 0,
 			PRIMARY KEY (id),

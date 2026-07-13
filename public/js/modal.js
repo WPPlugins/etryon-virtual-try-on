@@ -40,16 +40,10 @@
 	var stepFooter = modal.find('.etryon-tryon-step-footer');
 	var stepLabel = stepFooter.find('.etryon-tryon-step-label');
 	var productCard = modal.find('.etryon-tryon-product-card');
+	var productCardKicker = modal.find('.etryon-tryon-product-card-kicker');
 	var productCardName = modal.find('.etryon-tryon-product-card-name');
 	var productCardPrice = modal.find('.etryon-tryon-product-card-price');
 	var productCardImg = modal.find('.etryon-tryon-product-card-img');
-	var lookLayerCasual = modal.find('.etryon-tryon-look-layer-casual');
-	var lookLayerDress = modal.find('.etryon-tryon-look-layer-dress');
-	var lookLayerResult = modal.find('.etryon-tryon-look-layer-result');
-	var lookScanLine = modal.find('.etryon-tryon-look-scan-line');
-	var lookStatus = modal.find('.etryon-tryon-look-status');
-	var lookStatusText = modal.find('.etryon-tryon-look-status-text');
-	var lookPlus = modal.find('.etryon-tryon-look-plus');
 	var lookStrip = modal.find('.etryon-tryon-look-strip');
 	var generatingHero = modal.find('.etryon-tryon-generating-hero');
 	var generatingHeroBg = modal.find('.etryon-tryon-generating-hero-bg');
@@ -92,7 +86,6 @@
 	var pollTimer = null;
 	var pollAborted = false;
 	var progressTimer = null;
-	var lookLoopTimer = null;
 	var progressValue = 0;
 	var sessionId = (typeof localStorage !== 'undefined' && localStorage.getItem('etryon_session')) || '';
 	var generateBtn = null;
@@ -1529,7 +1522,6 @@
 		if (restoreSavedResultState(productId)) {
 			return;
 		}
-		initLookStrip();
 	}
 
 	function stopCameraTracks() {
@@ -1593,10 +1585,6 @@
 		hideCartSuccessLayer();
 		stopActiveCamera();
 		modal.attr('aria-hidden', 'true');
-		if (lookLoopTimer) {
-			clearTimeout(lookLoopTimer);
-			lookLoopTimer = null;
-		}
 		stopPixelLoader();
 		hideUploadOverlay();
 	}
@@ -1615,94 +1603,6 @@
 		stepFooter.attr('data-step', step);
 		var label = step === 1 ? stepFooter.data('step1-label') : stepFooter.data('step2-label');
 		if (stepLabel.length && label) stepLabel.text(label);
-	}
-
-	function initLookStrip() {
-		if (!lookLayerCasual.length || !lookLayerDress.length || !lookLayerResult.length) return;
-		if (lookLoopTimer) return;
-		var s = (window.etryonTryon && window.etryonTryon.strings) || {};
-		function setStatus(text, isFinal) {
-			if (!lookStatus.length || !lookStatusText.length) return;
-			if (text) {
-				lookStatusText.text(text);
-				lookStatusText.toggleClass('is-complete', !!isFinal);
-				lookStatus.addClass('is-visible');
-			} else {
-				lookStatus.removeClass('is-visible');
-			}
-		}
-		function resetLayers() {
-			lookLayerCasual.css({
-				opacity: 0,
-				transform: 'translate(-25%, 40px)'
-			});
-			lookLayerDress.css({
-				opacity: 0,
-				transform: 'translate(25%, 40px)'
-			});
-			lookLayerResult.css({
-				opacity: 0,
-				transform: 'translate(0, 40px)'
-			});
-			if (lookScanLine.length) {
-				lookScanLine.removeClass('is-active');
-			}
-			if (lookPlus.length) {
-				lookPlus.removeClass('is-visible');
-			}
-			setStatus('', false);
-		}
-		resetLayers();
-		function runSequence() {
-			if (!lookLayerCasual.length || !lookLayerDress.length || !lookLayerResult.length) return;
-			setStatus(s.animText1 || 'Upload a clear full-body front photo', false);
-			lookLayerCasual.css({
-				opacity: 1,
-				transform: 'translate(-25%, 0)'
-			});
-			setTimeout(function () {
-				lookLayerDress.css({
-					opacity: 1,
-					transform: 'translate(25%, 0)'
-				});
-				if (lookPlus.length) {
-					lookPlus.addClass('is-visible');
-				}
-				setTimeout(function () {
-					if (lookScanLine.length) {
-						lookScanLine.addClass('is-active');
-					}
-					setTimeout(function () {
-						if (lookPlus.length) {
-							lookPlus.removeClass('is-visible');
-						}
-						lookLayerCasual.css({ opacity: 0 });
-						lookLayerDress.css({ opacity: 0 });
-						lookLayerResult.css({
-							opacity: 1,
-							transform: 'translate(0, 0)'
-						});
-						setStatus(s.animText2 || 'See your virtual try-on instantly', true);
-						setTimeout(function () {
-							if (lookScanLine.length) {
-								lookScanLine.removeClass('is-active');
-							}
-							setTimeout(function () {
-								resetLayers();
-							}, 2500);
-						}, 1500);
-					}, 1500);
-				}, 900);
-				if (lookPlus.length) {
-					lookPlus.addClass('is-visible');
-				}
-			}, 900);
-		}
-		function loop() {
-			runSequence();
-			lookLoopTimer = setTimeout(loop, 7600);
-		}
-		loop();
 	}
 
 	function updateGenerateBtnGarmentPreview() {
@@ -1841,6 +1741,9 @@
 			} else {
 				imageViewerProductImg.attr('src', '').attr('alt', '').hide();
 			}
+		}
+		if (productCardKicker.length) {
+			productCardKicker.toggle(!!name || !!currentGarmentUrl);
 		}
 		updateGenerateBtnGarmentPreview();
 	}
@@ -2109,9 +2012,6 @@
 		if (!isResultVisible) {
 			updateStepIndicator(progressWrap.is(':visible') ? 2 : 1);
 		}
-		if (!modal.hasClass('etryon-step2')) {
-			initLookStrip();
-		}
 	}
 
 	function showResultHeader() {
@@ -2204,10 +2104,6 @@
 
 	function showHistoryView() {
 		modal.addClass('etryon-view-history');
-		if (lookLoopTimer) {
-			clearTimeout(lookLoopTimer);
-			lookLoopTimer = null;
-		}
 		headerMainFull.hide();
 		headerMainCompact.hide();
 		headerHistory.show();

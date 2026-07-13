@@ -105,7 +105,7 @@ class Etryon_Background_Poll {
 	 * @param string               $task_id Task id.
 	 * @param array<string, mixed> $res     API task status payload.
 	 */
-	public static function mark_succeeded_with_preview( $task_id, $remote_url, $schedule_local_download = true ) {
+	public static function mark_succeeded_with_preview( $task_id, $remote_url, $schedule_local_download = true, $generation_seconds = null ) {
 		if ( ! $task_id || ! $remote_url ) {
 			return;
 		}
@@ -116,16 +116,16 @@ class Etryon_Background_Poll {
 		if ( $retention !== '-1' && is_numeric( $retention ) && (int) $retention > 0 ) {
 			$expires_at = gmdate( 'Y-m-d H:i:s', strtotime( '+' . (int) $retention . ' days' ) );
 		}
-		$wpdb->update(
-			$table,
-			array(
-				'status'           => 'succeeded',
-				'result_image_url' => $remote_url,
-				'completed_at'     => current_time( 'mysql' ),
-				'expires_at'       => $expires_at,
-			),
-			array( 'task_id' => $task_id )
+		$update = array(
+			'status'           => 'succeeded',
+			'result_image_url' => $remote_url,
+			'completed_at'     => current_time( 'mysql' ),
+			'expires_at'       => $expires_at,
 		);
+		if ( null !== $generation_seconds ) {
+			$update['generation_seconds'] = max( 0, (int) $generation_seconds );
+		}
+		$wpdb->update( $table, $update, array( 'task_id' => $task_id ) );
 		if ( $schedule_local_download ) {
 			self::schedule_local_download( $task_id, $remote_url );
 		}
@@ -170,7 +170,8 @@ class Etryon_Background_Poll {
 		}
 		$status = isset( $res['status'] ) ? (string) $res['status'] : 'pending';
 		if ( 'succeeded' === $status && ! empty( $res['result_url'] ) ) {
-			self::mark_succeeded_with_preview( $task_id, (string) $res['result_url'], true );
+			$generation_seconds = array_key_exists( 'generation_seconds', $res ) ? $res['generation_seconds'] : null;
+			self::mark_succeeded_with_preview( $task_id, (string) $res['result_url'], true, $generation_seconds );
 			return;
 		}
 		if ( 'failed' === $status ) {
@@ -192,20 +193,29 @@ class Etryon_Background_Poll {
 		global $wpdb;
 		$table  = Etryon_DB::table_generations();
 		$status = isset( $res['status'] ) ? (string) $res['status'] : 'pending';
+		$generation_seconds = array_key_exists( 'generation_seconds', $res ) ? $res['generation_seconds'] : null;
 		if ( 'succeeded' === $status && ! empty( $res['result_url'] ) ) {
 			$remote_url = $res['result_url'];
+			$success_update = array(
+				'status'           => 'succeeded',
+				'result_image_url' => $remote_url,
+				'completed_at'     => current_time( 'mysql' ),
+			);
+			if ( null !== $generation_seconds ) {
+				$success_update['generation_seconds'] = max( 0, (int) $generation_seconds );
+			}
 			$upload_dir = wp_upload_dir();
 			$subdir     = 'etryon-virtual-try-on/' . gmdate( 'Y/m/d' );
 			$dir        = $upload_dir['basedir'] . '/' . $subdir;
 			if ( ! wp_mkdir_p( $dir ) ) {
-				$wpdb->update( $table, array( 'status' => 'succeeded', 'result_image_url' => $remote_url, 'completed_at' => current_time( 'mysql' ) ), array( 'task_id' => $task_id ) );
+				$wpdb->update( $table, $success_update, array( 'task_id' => $task_id ) );
 				return;
 			}
 			$filename = $task_id . '_' . wp_generate_password( 6, false ) . '.jpg';
 			$path     = $dir . '/' . $filename;
 			$tmp      = download_url( $remote_url );
 			if ( is_wp_error( $tmp ) ) {
-				$wpdb->update( $table, array( 'status' => 'succeeded', 'result_image_url' => $remote_url, 'completed_at' => current_time( 'mysql' ) ), array( 'task_id' => $task_id ) );
+				$wpdb->update( $table, $success_update, array( 'task_id' => $task_id ) );
 				return;
 			}
 			copy( $tmp, $path );
@@ -216,7 +226,10 @@ class Etryon_Background_Poll {
 			if ( $retention !== '-1' && is_numeric( $retention ) && (int) $retention > 0 ) {
 				$expires_at = gmdate( 'Y-m-d H:i:s', strtotime( '+' . (int) $retention . ' days' ) );
 			}
-			$wpdb->update( $table, array( 'status' => 'succeeded', 'result_image_path' => $path, 'result_image_url' => $url, 'completed_at' => current_time( 'mysql' ), 'expires_at' => $expires_at ), array( 'task_id' => $task_id ) );
+			$success_update['result_image_path'] = $path;
+			$success_update['result_image_url']  = $url;
+			$success_update['expires_at']        = $expires_at;
+			$wpdb->update( $table, $success_update, array( 'task_id' => $task_id ) );
 			return;
 		}
 		if ( 'failed' === $status ) {

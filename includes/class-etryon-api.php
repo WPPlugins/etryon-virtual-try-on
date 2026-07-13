@@ -261,6 +261,7 @@ class Etryon_Api {
 			'client_request_id' => isset( $response['body']['client_request_id'] ) ? (string) $response['body']['client_request_id'] : $body['client_request_id'],
 			'status'            => isset( $response['body']['status'] ) ? (string) $response['body']['status'] : 'pending',
 			'result_url'        => $result_url,
+			'generation_seconds' => isset( $response['body']['generation_seconds'] ) ? max( 0, (int) $response['body']['generation_seconds'] ) : null,
 		);
 	}
 
@@ -357,6 +358,7 @@ class Etryon_Api {
 			'status'        => $status,
 			'result_url'    => $result_url,
 			'error_message' => isset( $body['error']['message'] ) ? (string) $body['error']['message'] : '',
+			'generation_seconds' => isset( $body['generation_seconds'] ) ? max( 0, (int) $body['generation_seconds'] ) : null,
 		);
 	}
 
