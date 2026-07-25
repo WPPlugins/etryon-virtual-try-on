@@ -546,7 +546,13 @@ EOT;
 		$price_text     = '';
 		if ( $price_html !== '' ) {
 			$price_html = preg_replace( '/<span[^>]*class=["\'][^"\']*(?:screen-reader-text|sr-only|visually-hidden)[^"\']*["\'][^>]*>.*?<\/span>/is', '', $price_html );
-			$price_text = wp_strip_all_tags( $price_html );
+			$price_text = html_entity_decode(
+				wp_strip_all_tags( wp_specialchars_decode( $price_html, ENT_QUOTES ) ),
+				ENT_QUOTES,
+				get_bloginfo( 'charset' )
+			);
+			$price_text = preg_replace( '/\b(?:Original price was|Current price is):?/i', ' ', (string) $price_text );
+			$price_text = preg_replace( '/([0-9])\.(?=\s*(?:Rp|IDR|USD|EUR|GBP|JPY|CNY|AUD|CAD|SGD|MYR|THB|PHP|INR|KRW|[$€£¥₹₩₱₽₪₺₫]))/i', '$1 ', (string) $price_text );
 			$price_text = trim( preg_replace( '/\s+/', ' ', (string) $price_text ) );
 		}
 		?>

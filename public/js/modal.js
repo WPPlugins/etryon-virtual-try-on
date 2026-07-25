@@ -837,7 +837,7 @@
 		if (generateBtn && generateBtn.length) {
 			generateBtn.removeClass('etryon-generate-submitting');
 		}
-		modal.addClass('etryon-state-generating');
+		modal.removeClass('etryon-state-result').addClass('etryon-state-generating');
 		if (stepFooter.length) stepFooter.attr('aria-hidden', 'false');
 		resetAddToCartState();
 		setHeaderIconMode('none');
@@ -867,7 +867,7 @@
 	function showTryonResult(data) {
 		finishProgress();
 		progressWrap.hide();
-		modal.removeClass('etryon-state-generating');
+		modal.removeClass('etryon-state-generating').addClass('etryon-state-result');
 		stopPixelLoader();
 		setHeaderIconMode('history');
 		var resultUrl = (data && data.result_url) || '';
@@ -919,7 +919,7 @@
 		var s = (window.etryonTryon && window.etryonTryon.strings) || {};
 		finishProgress();
 		progressWrap.hide();
-		modal.removeClass('etryon-state-generating');
+		modal.removeClass('etryon-state-generating etryon-state-result');
 		stopPixelLoader();
 		if (!keepPhoto) {
 			currentPhotoUrl = '';
@@ -1398,7 +1398,7 @@
 		currentProductTitleText = productTitleText || '';
 		currentProductPriceText = productPriceText || '';
 		var s = (window.etryonTryon && window.etryonTryon.strings) || {};
-		modal.removeClass('etryon-state-generating');
+		modal.removeClass('etryon-state-generating etryon-state-result');
 		stopPixelLoader();
 		removePostTryonOffer();
 		addToCartCompleted = false;
@@ -2001,6 +2001,7 @@
 		panelTryon.show();
 		panelHistory.hide();
 		var isResultVisible = resultWrap && resultWrap.length && resultWrap.is(':visible');
+		modal.toggleClass('etryon-state-result', !!isResultVisible);
 		if (productCard.length && !isResultVisible) {
 			productCard.addClass('is-visible');
 		}
@@ -2802,7 +2803,7 @@
 						if (urlWaitCount >= maxUrlWait) {
 							finishProgress();
 							progressWrap.hide();
-							modal.removeClass('etryon-state-generating');
+							modal.removeClass('etryon-state-generating etryon-state-result');
 							stopPixelLoader();
 							showNotice((window.etryonTryon && window.etryonTryon.strings && window.etryonTryon.strings.error) || 'Something went wrong.');
 							return;
@@ -2818,7 +2819,7 @@
 					trackTerminalEvent('generation_failed', taskId);
 					finishProgress();
 					progressWrap.hide();
-					modal.removeClass('etryon-state-generating');
+					modal.removeClass('etryon-state-generating etryon-state-result');
 					stopPixelLoader();
 					currentPhotoUrl = '';
 					previewWrap.empty();
@@ -2837,7 +2838,7 @@
 					trackTerminalEvent('generation_failed', taskId);
 					finishProgress();
 					progressWrap.hide();
-					modal.removeClass('etryon-state-generating');
+					modal.removeClass('etryon-state-generating etryon-state-result');
 					stopPixelLoader();
 					var timeoutMsg = (window.etryonTryon && window.etryonTryon.strings && window.etryonTryon.strings.timeout) || 'Timed out.';
 					if (typeof onError === 'function') {
@@ -2881,8 +2882,7 @@
 			if (res.success && res.data) {
 				if (res.data.need_variant) {
 					resetAddToCartState();
-					closeModal();
-					showNotice(s.selectVariant || 'Please select a variant on the product page, then add to cart.');
+					promptSelectRequiredOptions();
 					guideToVariantSelection();
 					return;
 				}
@@ -2901,8 +2901,7 @@
 			}
 			if (res.data && res.data.need_variant) {
 				resetAddToCartState();
-				closeModal();
-				showNotice(s.selectVariant || 'Please select a variant on the product page, then add to cart.');
+				promptSelectRequiredOptions();
 				guideToVariantSelection();
 			} else {
 				resetAddToCartState();
@@ -2933,8 +2932,7 @@
 			if (res.success && res.data) {
 				if (res.data.need_variant) {
 					resetAddToCartState();
-					closeModal();
-					showNotice(s.selectVariant || 'Please select a variant on the product page, then add to cart.');
+					promptSelectRequiredOptions();
 					guideToVariantSelection();
 					return;
 				}
@@ -2964,8 +2962,7 @@
 			}
 			if (res.data && res.data.need_variant) {
 				resetAddToCartState();
-				closeModal();
-				showNotice(s.selectVariant || 'Please select a variant on the product page, then add to cart.');
+				promptSelectRequiredOptions();
 				guideToVariantSelection();
 			} else {
 				resetAddToCartState();
