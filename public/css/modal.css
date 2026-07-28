@@ -2121,13 +2121,19 @@ body.etryon-tryon-camera-fs-open {
   opacity: 0.92;
 }
 
-#etryon-tryon-modal.etryon-state-result .etryon-tryon-modal-content,
 #etryon-tryon-modal.etryon-state-result .etryon-tryon-body-main,
 #etryon-tryon-modal.etryon-state-result .etryon-tryon-upload-zone,
 #etryon-tryon-modal.etryon-state-result .etryon-tryon-result-wrap {
   min-width: 0;
   max-width: 100%;
   overflow-x: hidden;
+}
+
+@media (min-width: 640px) {
+  #etryon-tryon-modal.etryon-state-result .etryon-tryon-modal-content {
+    width: 92vw;
+    max-width: 460px;
+  }
 }
 
 #etryon-tryon-modal.etryon-state-result .etryon-tryon-result-wrap {
