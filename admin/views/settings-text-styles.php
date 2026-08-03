@@ -91,20 +91,21 @@ if ( ! defined( 'ABSPATH' ) ) {
 										<input class="etryon-admin-hidden-input" type="hidden" id="etryon_style_tryon_btn_icon" name="etryon_style_tryon_btn_icon" value="<?php echo esc_attr( $style_tryon_btn_icon ); ?>" data-etryon-select-input />
 										<button class="etryon-admin-select__trigger" type="button" data-etryon-select-trigger aria-expanded="false">
 											<span data-etryon-select-label>
-												<?php echo esc_html( 'none' === (string) $style_tryon_btn_icon ? 'None' : 'Sparkle' ); ?>
+												<?php echo esc_html( $tryon_btn_icon_options[ $style_tryon_btn_icon ] ?? $tryon_btn_icon_options['sparkle'] ); ?>
 											</span>
 											<span class="etryon-admin-select__caret" aria-hidden="true"></span>
 										</button>
 										<div class="etryon-admin-select__menu" role="listbox">
-											<button class="etryon-admin-select__option <?php echo 'sparkle' === (string) $style_tryon_btn_icon ? 'is-selected' : ''; ?>" type="button" data-etryon-select-option data-value="sparkle" aria-selected="<?php echo 'sparkle' === (string) $style_tryon_btn_icon ? 'true' : 'false'; ?>">Sparkle</button>
-											<button class="etryon-admin-select__option <?php echo 'none' === (string) $style_tryon_btn_icon ? 'is-selected' : ''; ?>" type="button" data-etryon-select-option data-value="none" aria-selected="<?php echo 'none' === (string) $style_tryon_btn_icon ? 'true' : 'false'; ?>">None</button>
+											<?php foreach ( $tryon_btn_icon_options as $icon_value => $icon_label ) : ?>
+												<button class="etryon-admin-select__option <?php echo $style_tryon_btn_icon === $icon_value ? 'is-selected' : ''; ?>" type="button" data-etryon-select-option data-value="<?php echo esc_attr( $icon_value ); ?>" aria-selected="<?php echo $style_tryon_btn_icon === $icon_value ? 'true' : 'false'; ?>"><?php echo esc_html( $icon_label ); ?></button>
+											<?php endforeach; ?>
 										</div>
 									</div>
 								</div>
 
 								<div class="etryon-admin-field">
 									<label class="etryon-admin-field__label" for="etryon_text_tryon_btn_helper"><?php esc_html_e( 'Helper text', 'etryon-virtual-try-on' ); ?></label>
-									<input class="etryon-admin-input" type="text" id="etryon_text_tryon_btn_helper" name="etryon_text_tryon_btn_helper" value="<?php echo esc_attr( $text_tryon_btn_helper ); ?>" placeholder="<?php echo esc_attr( 'Upload a photo. See your try-on instantly.' ); ?>" data-etryon-ts-text="btnHelper" />
+									<input class="etryon-admin-input" type="text" id="etryon_text_tryon_btn_helper" name="etryon_text_tryon_btn_helper" value="<?php echo esc_attr( $text_tryon_btn_helper ); ?>" placeholder="<?php echo esc_attr( 'See how it looks on you before you buy.' ); ?>" data-etryon-ts-text="btnHelper" />
 									<div class="etryon-admin-switch <?php echo 1 === (int) $hide_tryon_btn_helper ? 'is-active' : ''; ?>" data-etryon-switch style="margin-top:10px;">
 										<div class="etryon-admin-switch__meta">
 											<div class="etryon-admin-switch__label"><?php esc_html_e( 'Hide helper text', 'etryon-virtual-try-on' ); ?></div>
@@ -403,21 +404,18 @@ if ( ! defined( 'ABSPATH' ) ) {
 									"
 								>
 									<button type="button" class="etryon-tryon-btn etryon-tryon-btn-primary etryon-tryon-storefront-btn" tabindex="-1" data-etryon-preview-btn>
-										<svg class="etryon-tryon-btn-icon etryon-tryon-btn-icon-sparkle" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" focusable="false" data-etryon-preview-btn-icon>
-											<rect width="24" height="24" fill="none" />
-											<path class="etryon-analyze-board" stroke-linecap="round" stroke-width="1.85" stroke="currentColor" fill="none" d="M19.25 9.25V5.25C19.25 4.42157 18.5784 3.75 17.75 3.75H6.25C5.42157 3.75 4.75 4.42157 4.75 5.25V18.75C4.75 19.5784 5.42157 20.25 6.25 20.25H12.25" />
-											<g transform="translate(8.91 12.91) scale(1.18) translate(-8.91 -12.91)">
-												<path class="etryon-analyze-star-2" fill="currentColor" d="M9.18748 11.5066C9.12305 11.3324 8.87677 11.3324 8.81234 11.5066L8.49165 12.3732C8.47139 12.428 8.42823 12.4711 8.37348 12.4914L7.50681 12.8121C7.33269 12.8765 7.33269 13.1228 7.50681 13.1872L8.37348 13.5079C8.42823 13.5282 8.47139 13.5714 8.49165 13.6261L8.81234 14.4928C8.87677 14.6669 9.12305 14.6669 9.18748 14.4928L9.50818 13.6261C9.52844 13.5714 9.5716 13.5282 9.62634 13.5079L10.493 13.1872C10.6671 13.1228 10.6671 12.8765 10.493 12.8121L9.62634 12.4914C9.5716 12.4711 9.52844 12.428 9.50818 12.3732L9.18748 11.5066Z" />
-											</g>
-											<g transform="translate(11.5 8.4) scale(1.18) translate(-11.5 -8.4)">
-												<path class="etryon-analyze-star-1" fill="currentColor" d="M11.7345 6.63394C11.654 6.41629 11.3461 6.41629 11.2656 6.63394L10.8647 7.71728C10.8394 7.78571 10.7855 7.83966 10.717 7.86498L9.6337 8.26585C9.41605 8.34639 9.41605 8.65424 9.6337 8.73478L10.717 9.13565C10.7855 9.16097 10.8394 9.21493 10.8647 9.28335L11.2656 10.3667C11.3461 10.5843 11.654 10.5843 11.7345 10.3667L12.1354 9.28335C12.1607 9.21493 12.2147 9.16097 12.2831 9.13565L13.3664 8.73478C13.5841 8.65424 13.5841 8.34639 13.3664 8.26585L12.2831 7.86498C12.2147 7.83966 12.1607 7.78571 12.1354 7.71728L11.7345 6.63394Z" />
-											</g>
-											<path class="etryon-analyze-stick" stroke-linejoin="round" stroke-width="1.85" stroke="currentColor" fill="none" d="M17 14L21.2929 18.2929C21.6834 18.6834 21.6834 19.3166 21.2929 19.7071L20.7071 20.2929C20.3166 20.6834 19.6834 20.6834 19.2929 20.2929L15 16M17 14L15.7071 12.7071C15.3166 12.3166 14.6834 12.3166 14.2929 12.7071L13.7071 13.2929C13.3166 13.6834 13.3166 14.3166 13.7071 14.7071L15 16M17 14L15 16" />
-										</svg>
+										<?php echo Etryon_Frontend::get_tryon_button_icon_svg( $style_tryon_btn_icon, 'data-etryon-preview-btn-icon' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Static trusted SVG markup. ?>
 										<span class="etryon-tryon-btn-label" data-etryon-preview-text="btnTryon"><?php echo esc_html( $text_btn_tryon !== '' ? $text_btn_tryon : 'Virtual try-on' ); ?></span>
 									</button>
+									<div class="etryon-ts-icon-templates" hidden aria-hidden="true">
+										<?php foreach ( $tryon_btn_icon_options as $icon_value => $icon_label ) : ?>
+											<template data-etryon-preview-icon-template="<?php echo esc_attr( $icon_value ); ?>">
+												<?php echo Etryon_Frontend::get_tryon_button_icon_svg( $icon_value, 'data-etryon-preview-btn-icon' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Static trusted SVG markup. ?>
+											</template>
+										<?php endforeach; ?>
+									</div>
 									<div class="etryon-tryon-storefront-helper" data-etryon-preview-btn-helper data-etryon-preview-text="btnHelper">
-										<?php echo esc_html( $text_tryon_btn_helper !== '' ? $text_tryon_btn_helper : 'Upload a photo. See your try-on instantly.' ); ?>
+										<?php echo esc_html( $text_tryon_btn_helper !== '' ? $text_tryon_btn_helper : 'See how it looks on you before you buy.' ); ?>
 									</div>
 								</div>
 							</div>

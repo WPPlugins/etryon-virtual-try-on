@@ -13,6 +13,7 @@ class Etryon_Settings {
 
 	private static $instance = null;
 	private const TS_TABS = array( 'button', 'general', 'home', 'upload', 'generating', 'result', 'history' );
+	private const DEFAULT_BACKGROUND_KEY = 'studio_look';
 	private $background_options_data_cache = null;
 	private $allowed_background_keys_cache = null;
 
@@ -68,7 +69,7 @@ class Etryon_Settings {
 	 */
 	private function normalize_background_key( $key ) {
 		$sanitized = $this->sanitize_background_key( $key );
-		return null !== $sanitized ? $sanitized : 'keep';
+		return null !== $sanitized ? $sanitized : self::DEFAULT_BACKGROUND_KEY;
 	}
 
 	/**
@@ -76,10 +77,23 @@ class Etryon_Settings {
 	 * @return string
 	 */
 	private function map_legacy_background_key( $key ) {
+		$key = sanitize_key( strtolower( trim( (string) $key ) ) );
 		$legacy_to_bg_key = array(
-			'garment' => 'product',
-			'hotel'   => 'penthouse_executive_lounge',
-			'beach'   => 'sunny_tropical_beach',
+			'keep'                         => self::DEFAULT_BACKGROUND_KEY,
+			'original'                     => self::DEFAULT_BACKGROUND_KEY,
+			'none'                         => self::DEFAULT_BACKGROUND_KEY,
+			'garment'                      => self::DEFAULT_BACKGROUND_KEY,
+			'product'                      => self::DEFAULT_BACKGROUND_KEY,
+			'hotel'                        => 'date_night',
+			'beach'                        => 'vacation_mood',
+			'sunny_tropical_beach'         => 'vacation_mood',
+			'infinite_pool_sunset_soiree'  => 'vacation_mood',
+			'sunny_urban_terrace'          => 'city_outing',
+			'urban_casual_street'          => 'city_outing',
+			'serene_country_garden'        => 'outdoor_escape',
+			'minimalist_modern_living'     => 'cozy_home',
+			'cozy_classical_study'         => 'cozy_home',
+			'penthouse_executive_lounge'   => 'date_night',
 		);
 		return isset( $legacy_to_bg_key[ $key ] ) ? $legacy_to_bg_key[ $key ] : $key;
 	}
@@ -95,7 +109,7 @@ class Etryon_Settings {
 			|| ( is_array( $raw ) && empty( $raw ) )
 			|| ( is_string( $raw ) && '' === trim( $raw ) );
 		if ( $is_empty ) {
-			$legacy = get_option( 'etryon_background', 'keep' );
+			$legacy = get_option( 'etryon_background', self::DEFAULT_BACKGROUND_KEY );
 			return array( $this->normalize_background_key( $legacy ) );
 		}
 		return $this->sanitize_background_vip_keys( $raw );
@@ -131,15 +145,21 @@ class Etryon_Settings {
 			foreach ( $raw as $value ) {
 				$value = trim( (string) $value );
 				if ( '' !== $value ) {
-					$keys[] = $this->map_legacy_background_key( $value );
+					$key = $this->sanitize_background_key( $value );
+					if ( null !== $key ) {
+						$keys[] = $key;
+					}
 				}
 			}
 		} elseif ( is_string( $raw ) && '' !== trim( $raw ) ) {
-			$keys[] = $this->map_legacy_background_key( trim( $raw ) );
+			$key = $this->sanitize_background_key( trim( $raw ) );
+			if ( null !== $key ) {
+				$keys[] = $key;
+			}
 		}
 		if ( empty( $keys ) ) {
-			$legacy = trim( (string) get_option( 'etryon_background', 'keep' ) );
-			return $this->map_legacy_background_key( '' !== $legacy ? $legacy : 'keep' );
+			$legacy = trim( (string) get_option( 'etryon_background', self::DEFAULT_BACKGROUND_KEY ) );
+			return $this->normalize_background_key( '' !== $legacy ? $legacy : self::DEFAULT_BACKGROUND_KEY );
 		}
 		$keys = array_values( array_unique( $keys ) );
 		if ( 1 === count( $keys ) ) {
@@ -177,7 +197,7 @@ class Etryon_Settings {
 		}
 		$out = array_values( array_unique( $out ) );
 		if ( empty( $out ) ) {
-			return array( 'keep' );
+			return array( self::DEFAULT_BACKGROUND_KEY );
 		}
 		return $out;
 	}
@@ -237,7 +257,7 @@ class Etryon_Settings {
 	}
 
 	/**
-	 * Allowed background keys for settings (from Etryon API list + local fallbacks).
+	 * Allowed background keys for settings.
 	 *
 	 * @return string[]
 	 */
@@ -246,19 +266,18 @@ class Etryon_Settings {
 			return $this->allowed_background_keys_cache;
 		}
 		$this->allowed_background_keys_cache = array(
-			'keep',
-			'product',
-			'sunny_urban_terrace',
-			'serene_country_garden',
-			'sunny_tropical_beach',
-			'urban_casual_street',
-			'infinite_pool_sunset_soiree',
-			'minimalist_modern_living',
-			'cozy_classical_study',
-			'penthouse_executive_lounge',
-			'garment',
-			'hotel',
-			'beach',
+			'studio_look',
+			'everyday_look',
+			'city_outing',
+			'workday_style',
+			'vacation_mood',
+			'date_night',
+			'party_moment',
+			'wedding_guest',
+			'active_day',
+			'outdoor_escape',
+			'cozy_home',
+			'shopping_day',
 		);
 		return $this->allowed_background_keys_cache;
 	}
@@ -273,8 +292,52 @@ class Etryon_Settings {
 			return $this->background_options_data_cache;
 		}
 		$data = array(
-			'keep' => array(
-				'label'   => __( 'Keep Original Background', 'etryon-virtual-try-on' ),
+			'studio_look' => array(
+				'label'   => __( 'Studio Look', 'etryon-virtual-try-on' ),
+				'preview' => '',
+			),
+			'everyday_look' => array(
+				'label'   => __( 'Everyday Look', 'etryon-virtual-try-on' ),
+				'preview' => '',
+			),
+			'city_outing' => array(
+				'label'   => __( 'City Outing', 'etryon-virtual-try-on' ),
+				'preview' => '',
+			),
+			'workday_style' => array(
+				'label'   => __( 'Workday Style', 'etryon-virtual-try-on' ),
+				'preview' => '',
+			),
+			'vacation_mood' => array(
+				'label'   => __( 'Vacation Mood', 'etryon-virtual-try-on' ),
+				'preview' => '',
+			),
+			'date_night' => array(
+				'label'   => __( 'Date Night', 'etryon-virtual-try-on' ),
+				'preview' => '',
+			),
+			'party_moment' => array(
+				'label'   => __( 'Party Moment', 'etryon-virtual-try-on' ),
+				'preview' => '',
+			),
+			'wedding_guest' => array(
+				'label'   => __( 'Wedding Guest', 'etryon-virtual-try-on' ),
+				'preview' => '',
+			),
+			'active_day' => array(
+				'label'   => __( 'Active Day', 'etryon-virtual-try-on' ),
+				'preview' => '',
+			),
+			'outdoor_escape' => array(
+				'label'   => __( 'Outdoor Escape', 'etryon-virtual-try-on' ),
+				'preview' => '',
+			),
+			'cozy_home' => array(
+				'label'   => __( 'Cozy Home', 'etryon-virtual-try-on' ),
+				'preview' => '',
+			),
+			'shopping_day' => array(
+				'label'   => __( 'Shopping Day', 'etryon-virtual-try-on' ),
 				'preview' => '',
 			),
 		);
@@ -289,65 +352,16 @@ class Etryon_Settings {
 		$items   = isset( $bg_resp['items'] ) && is_array( $bg_resp['items'] ) ? $bg_resp['items'] : array();
 		if ( ! empty( $items ) ) {
 			foreach ( $items as $it ) {
-				$key = isset( $it['key'] ) ? (string) $it['key'] : '';
-				if ( '' === $key ) {
+				$key = isset( $it['key'] ) ? $this->sanitize_background_key( (string) $it['key'] ) : null;
+				if ( null === $key || ! isset( $data[ $key ] ) ) {
 					continue;
 				}
-				$label   = isset( $it['name_en'] ) && $it['name_en'] ? (string) $it['name_en'] : ( isset( $it['name_zh'] ) && $it['name_zh'] ? (string) $it['name_zh'] : $key );
 				$preview = isset( $it['preview_image_url'] ) ? (string) $it['preview_image_url'] : '';
-				$data[ $key ] = array(
-					'label'   => $label,
-					'preview' => $preview,
-				);
-			}
-		} else {
-			$data['product'] = array(
-				'label'   => __( 'Product Image Inspired Background', 'etryon-virtual-try-on' ),
-				'preview' => '',
-			);
-			$data['sunny_urban_terrace'] = array(
-				'label'   => __( 'Sunny Urban Terrace', 'etryon-virtual-try-on' ),
-				'preview' => '',
-			);
-			$data['serene_country_garden'] = array(
-				'label'   => __( 'Serene Country Garden', 'etryon-virtual-try-on' ),
-				'preview' => '',
-			);
-			$data['sunny_tropical_beach'] = array(
-				'label'   => __( 'Sunny Tropical Beach', 'etryon-virtual-try-on' ),
-				'preview' => '',
-			);
-			$data['urban_casual_street'] = array(
-				'label'   => __( 'Urban Casual Street', 'etryon-virtual-try-on' ),
-				'preview' => '',
-			);
-			$data['infinite_pool_sunset_soiree'] = array(
-				'label'   => __( 'Infinite Pool Sunset Soiree', 'etryon-virtual-try-on' ),
-				'preview' => '',
-			);
-			$data['minimalist_modern_living'] = array(
-				'label'   => __( 'Minimalist Modern Apartment Living Room', 'etryon-virtual-try-on' ),
-				'preview' => '',
-			);
-			$data['cozy_classical_study'] = array(
-				'label'   => __( 'Cozy Classical Study', 'etryon-virtual-try-on' ),
-				'preview' => '',
-			);
-			$data['penthouse_executive_lounge'] = array(
-				'label'   => __( 'Penthouse Executive Lounge', 'etryon-virtual-try-on' ),
-				'preview' => '',
-			);
-		}
-		$keep_label = isset( $data['keep']['label'] ) ? (string) $data['keep']['label'] : '';
-		if ( '' !== $keep_label ) {
-			foreach ( $data as $k => $meta ) {
-				if ( 'keep' === $k ) {
-					continue;
+				if ( '' !== $preview ) {
+					$data[ $key ]['preview'] = $preview;
 				}
-				$meta_label = isset( $meta['label'] ) ? (string) $meta['label'] : '';
-				if ( '' !== $meta_label && $meta_label === $keep_label ) {
-					unset( $data[ $k ] );
-					break;
+				if ( ! empty( $it['name_en'] ) ) {
+					$data[ $key ]['label'] = (string) $it['name_en'];
 				}
 			}
 		}
@@ -509,7 +523,7 @@ class Etryon_Settings {
 		register_setting( 'etryon_generation_limits', 'etryon_daily_limit_user', array( 'default' => '', 'sanitize_callback' => array( $this, 'sanitize_daily_limit' ) ) );
 
 		register_setting( 'etryon_generation_output', 'etryon_aspect_ratio', array( 'default' => '1:1', 'sanitize_callback' => 'sanitize_text_field' ) );
-		register_setting( 'etryon_generation_output', 'etryon_vip_background_keys', array( 'default' => array( 'keep' ), 'sanitize_callback' => array( $this, 'sanitize_background_vip_keys' ) ) );
+		register_setting( 'etryon_generation_output', 'etryon_vip_background_keys', array( 'default' => array( self::DEFAULT_BACKGROUND_KEY ), 'sanitize_callback' => array( $this, 'sanitize_background_vip_keys' ) ) );
 		register_setting( 'etryon_generation_output', 'etryon_background_category_rules', array( 'default' => array(), 'sanitize_callback' => array( $this, 'sanitize_background_rule_map' ) ) );
 		register_setting( 'etryon_generation_output', 'etryon_background_product_rules', array( 'default' => array(), 'sanitize_callback' => array( $this, 'sanitize_background_rule_map' ) ) );
 		register_setting( 'etryon_generation_output', 'etryon_beauty_enabled', array( 'default' => '0', 'sanitize_callback' => array( $this, 'sanitize_beauty_enabled' ) ) );

@@ -403,9 +403,17 @@
       var iconValue = '';
       var iconInput = tsRoot.querySelector('#etryon_style_tryon_btn_icon');
       if (iconInput) iconValue = (iconInput.value || '').trim();
-      var svg = tsRoot.querySelector('[data-etryon-preview-btn-icon]');
-      if (!svg) return;
-      svg.style.display = iconValue === 'none' ? 'none' : '';
+      var btn = tsRoot.querySelector('[data-etryon-preview-btn]');
+      if (!btn) return;
+      var current = btn.querySelector('[data-etryon-preview-btn-icon]');
+      if (current) current.remove();
+      if (!iconValue || iconValue === 'none') return;
+      var template = tsRoot.querySelector('[data-etryon-preview-icon-template="' + iconValue + '"]');
+      if (!template || !template.content) return;
+      var next = template.content.firstElementChild ? template.content.firstElementChild.cloneNode(true) : null;
+      if (!next) return;
+      var label = btn.querySelector('.etryon-tryon-btn-label');
+      btn.insertBefore(next, label || btn.firstChild);
     }
 
     tsRoot.querySelectorAll('[data-etryon-ts-text]').forEach(function (input) {

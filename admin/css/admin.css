@@ -915,8 +915,8 @@
 
 .etryon-admin-bg-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-  gap: 12px;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 14px;
 }
 
 .etryon-admin-bg-card {
@@ -1083,6 +1083,42 @@
   border-color: #8db3ff;
   background: #eef4ff;
   color: var(--etryon-admin-primary-strong);
+}
+
+@media (max-width: 782px) {
+  .etryon-admin-bg-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .etryon-admin-bg-card {
+    padding: 10px;
+    border-radius: 14px;
+  }
+
+  .etryon-admin-bg-card__preview {
+    border-radius: 12px;
+  }
+
+  .etryon-admin-bg-rule {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .etryon-admin-bg-rule__target {
+    width: 100%;
+  }
+
+  .etryon-admin-bg-rule__choices {
+    width: 100%;
+    justify-content: flex-start;
+    align-items: flex-start;
+  }
+
+  .etryon-admin-bg-chip {
+    max-width: 100%;
+    white-space: normal;
+  }
 }
 
 .etryon-admin-vip-block {

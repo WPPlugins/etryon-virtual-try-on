@@ -303,20 +303,28 @@ class Etryon_Api {
 	 * @return string Normalized background key for etryon API.
 	 */
 	protected function normalize_background_key( $key ) {
-		$key = (string) $key;
-		$key = trim( strtolower( $key ) );
+		$key = sanitize_key( strtolower( trim( (string) $key ) ) );
 		$map = array(
-			'keep'   => 'none',
-			'none'   => 'none',
-			'garment' => 'product',
-			'product' => 'product',
-			'hotel'  => 'penthouse_executive_lounge',
-			'beach'  => 'sunny_tropical_beach',
+			'keep'                         => 'studio_look',
+			'original'                     => 'studio_look',
+			'none'                         => 'studio_look',
+			'garment'                      => 'studio_look',
+			'product'                      => 'studio_look',
+			'hotel'                        => 'date_night',
+			'beach'                        => 'vacation_mood',
+			'sunny_tropical_beach'         => 'vacation_mood',
+			'infinite_pool_sunset_soiree'  => 'vacation_mood',
+			'sunny_urban_terrace'          => 'city_outing',
+			'urban_casual_street'          => 'city_outing',
+			'serene_country_garden'        => 'outdoor_escape',
+			'minimalist_modern_living'     => 'cozy_home',
+			'cozy_classical_study'         => 'cozy_home',
+			'penthouse_executive_lounge'   => 'date_night',
 		);
 		if ( isset( $map[ $key ] ) ) {
 			return $map[ $key ];
 		}
-		return $key !== '' ? $key : 'none';
+		return '' !== $key ? $key : 'studio_look';
 	}
 
 	/**

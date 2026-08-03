@@ -52,6 +52,26 @@ class Etryon_Frontend {
 		return 29;
 	}
 
+	public static function get_tryon_button_icon_svg( $icon, $extra_attrs = '' ) {
+		$icon = (string) $icon;
+		$extra_attrs = trim( (string) $extra_attrs );
+		$attrs = '' !== $extra_attrs ? ' ' . $extra_attrs : '';
+
+		if ( 'none' === $icon ) {
+			return '';
+		}
+
+		if ( 'sparkle_cluster' === $icon ) {
+			return '<svg class="etryon-tryon-btn-icon etryon-tryon-btn-icon-orbit" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" focusable="false"' . $attrs . '><g class="etryon-orbit-stars"><path class="etryon-orbit-star etryon-orbit-star-main" fill="currentColor" d="M10.94 7.06c.32-1.02 1.8-1.02 2.12 0l.62 1.98a3.15 3.15 0 0 0 2.08 2.08l1.98.62c1.02.32 1.02 1.8 0 2.12l-1.98.62a3.15 3.15 0 0 0-2.08 2.08l-.62 1.98c-.32 1.02-1.8 1.02-2.12 0l-.62-1.98a3.15 3.15 0 0 0-2.08-2.08l-1.98-.62c-1.02-.32-1.02-1.8 0-2.12l1.98-.62a3.15 3.15 0 0 0 2.08-2.08l.62-1.98Z" /><path class="etryon-orbit-star etryon-orbit-star-large-a" fill="currentColor" d="M17.75 2.72c.18-.58 1.02-.58 1.2 0l.34 1.08a1.88 1.88 0 0 0 1.24 1.24l1.08.34c.58.18.58 1.02 0 1.2l-1.08.34a1.88 1.88 0 0 0-1.24 1.24l-.34 1.08c-.18.58-1.02.58-1.2 0l-.34-1.08a1.88 1.88 0 0 0-1.24-1.24l-1.08-.34c-.58-.18-.58-1.02 0-1.2l1.08-.34a1.88 1.88 0 0 0 1.24-1.24l.34-1.08Z" /><path class="etryon-orbit-star etryon-orbit-star-small-a" fill="currentColor" d="M5.36 4.34c.14-.45.78-.45.92 0l.25.8a1.33 1.33 0 0 0 .88.88l.8.25c.45.14.45.78 0 .92l-.8.25a1.33 1.33 0 0 0-.88.88l-.25.8c-.14.45-.78.45-.92 0l-.25-.8a1.33 1.33 0 0 0-.88-.88l-.8-.25c-.45-.14-.45-.78 0-.92l.8-.25a1.33 1.33 0 0 0 .88-.88l.25-.8Z" /><path class="etryon-orbit-star etryon-orbit-star-small-b" fill="currentColor" d="M4.66 16.28c.16-.5.88-.5 1.04 0l.28.9a1.49 1.49 0 0 0 .98.98l.9.28c.5.16.5.88 0 1.04l-.9.28a1.49 1.49 0 0 0-.98.98l-.28.9c-.16.5-.88.5-1.04 0l-.28-.9a1.49 1.49 0 0 0-.98-.98l-.9-.28c-.5-.16-.5-.88 0-1.04l.9-.28a1.49 1.49 0 0 0 .98-.98l.28-.9Z" /><circle class="etryon-orbit-star etryon-orbit-star-dot" cx="19.62" cy="16.88" r="1.05" fill="currentColor" /></g></svg>';
+		}
+
+		if ( 'tshirt' === $icon ) {
+			return '<svg class="etryon-tryon-btn-icon etryon-tryon-btn-icon-shirt" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" focusable="false"' . $attrs . '><path class="etryon-shirt-body" d="M8.42 3.9 5.35 5.18a2.25 2.25 0 0 0-1.27 1.35L2.82 10.2l3.32 1.22.98-2.02v10.46h9.76V9.4l.98 2.02 3.32-1.22-1.26-3.67a2.25 2.25 0 0 0-1.27-1.35L15.58 3.9c-.48 1.32-1.7 2.1-3.58 2.1s-3.1-.78-3.58-2.1Z" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linejoin="round" /><path class="etryon-shirt-neck" d="M9.2 4.18c.38.9 1.32 1.43 2.8 1.43s2.42-.53 2.8-1.43" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" /><path class="etryon-shirt-seam" d="M7.12 9.4v9.24M16.88 9.4v9.24M8.9 19.86h6.2" fill="none" stroke="currentColor" stroke-width="0.95" stroke-linecap="round" opacity="0.62" /><path class="etryon-shirt-sleeve" d="M4.15 7.7 6.4 8.58M19.85 7.7l-2.25.88" fill="none" stroke="currentColor" stroke-width="0.95" stroke-linecap="round" opacity="0.62" /></svg>';
+		}
+
+		return '<svg class="etryon-tryon-btn-icon etryon-tryon-btn-icon-sparkle" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" focusable="false"' . $attrs . '><rect width="24" height="24" fill="none" /><path class="etryon-analyze-board" stroke-linecap="round" stroke-width="1.85" stroke="currentColor" fill="none" d="M19.25 9.25V5.25C19.25 4.42157 18.5784 3.75 17.75 3.75H6.25C5.42157 3.75 4.75 4.42157 4.75 5.25V18.75C4.75 19.5784 5.42157 20.25 6.25 20.25H12.25" /><g transform="translate(8.91 12.91) scale(1.18) translate(-8.91 -12.91)"><path class="etryon-analyze-star-2" fill="currentColor" d="M9.18748 11.5066C9.12305 11.3324 8.87677 11.3324 8.81234 11.5066L8.49165 12.3732C8.47139 12.428 8.42823 12.4711 8.37348 12.4914L7.50681 12.8121C7.33269 12.8765 7.33269 13.1228 7.50681 13.1872L8.37348 13.5079C8.42823 13.5282 8.47139 13.5714 8.49165 13.6261L8.81234 14.4928C8.87677 14.6669 9.12305 14.6669 9.18748 14.4928L9.50818 13.6261C9.52844 13.5714 9.5716 13.5282 9.62634 13.5079L10.493 13.1872C10.6671 13.1228 10.6671 12.8765 10.493 12.8121L9.62634 12.4914C9.5716 12.4711 9.52844 12.428 9.50818 12.3732L9.18748 11.5066Z" /></g><g transform="translate(11.5 8.4) scale(1.18) translate(-11.5 -8.4)"><path class="etryon-analyze-star-1" fill="currentColor" d="M11.7345 6.63394C11.654 6.41629 11.3461 6.41629 11.2656 6.63394L10.8647 7.71728C10.8394 7.78571 10.7855 7.83966 10.717 7.86498L9.6337 8.26585C9.41605 8.34639 9.41605 8.65424 9.6337 8.73478L10.717 9.13565C10.7855 9.16097 10.8394 9.21493 10.8647 9.28335L11.2656 10.3667C11.3461 10.5843 11.654 10.5843 11.7345 10.3667L12.1354 9.28335C12.1607 9.21493 12.2147 9.16097 12.2831 9.13565L13.3664 8.73478C13.5841 8.65424 13.5841 8.34639 13.3664 8.26585L12.2831 7.86498C12.2147 7.83966 12.1607 7.78571 12.1354 7.71728L11.7345 6.63394Z" /></g><path class="etryon-analyze-stick" stroke-linejoin="round" stroke-width="1.85" stroke="currentColor" fill="none" d="M17 14L21.2929 18.2929C21.6834 18.6834 21.6834 19.3166 21.2929 19.7071L20.7071 20.2929C20.3166 20.6834 19.6834 20.6834 19.2929 20.2929L15 16M17 14L15.7071 12.7071C15.3166 12.3166 14.6834 12.3166 14.2929 12.7071L13.7071 13.2929C13.3166 13.6834 13.3166 14.3166 13.7071 14.7071L15 16M17 14L15 16" /></svg>';
+	}
+
 	private function asset_version( $relative_path ) {
 		$path = ETRYON_TRYON_PLUGIN_DIR . ltrim( (string) $relative_path, '/' );
 		return file_exists( $path ) ? (string) filemtime( $path ) : ETRYON_TRYON_VERSION;
@@ -199,6 +219,22 @@ function markTryonReady(){
 function getAddBtn(){
 	return document.querySelector('form.cart .single_add_to_cart_button')||document.querySelector('form.cart input.single_add_to_cart_button')||document.querySelector('.single_add_to_cart_button')||document.querySelector('.woocommerce button.button.alt');
 }
+function clampNumber(value,min,max){
+	value=parseFloat(value);
+	if(!isFinite(value))return 0;
+	return Math.max(min,Math.min(max,value));
+}
+function syncStorefrontButtonMetrics(add,nodes){
+	var rect=add.getBoundingClientRect?add.getBoundingClientRect():null;
+	var measured=rect&&rect.height?rect.height:0;
+	var cs=window.getComputedStyle?window.getComputedStyle(add):null;
+	var computed=cs?parseFloat(cs.height):0;
+	var minHeight=cs?parseFloat(cs.minHeight):0;
+	var height=clampNumber(measured||computed||minHeight,40,92);
+	nodes.forEach(function(el){
+		if(height)el.style.setProperty('--etryon-storefront-button-height',Math.round(height)+'px');
+	});
+}
 function splitSelectorList(selectorText){
 	var out=[],buf='',depth=0,i,ch;
 	for(i=0;i<selectorText.length;i++){
@@ -300,6 +336,7 @@ function syncTryonFromTheme(){
 			el.style.boxSizing='border-box';
 			if(cs.borderTopWidth&&cs.borderTopWidth!=='0px'){el.style.border=cs.border;}else{el.style.border='1px solid transparent';}
 		});
+		syncStorefrontButtonMetrics(add,nodes);
 	}
 }
 function bindTryonHoverMirror(){
@@ -343,6 +380,7 @@ function run(){
 }
 if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded',run);}else{run();}
 window.addEventListener('load',function(){syncTryonFromTheme();bindTryonHoverMirror();});
+window.addEventListener('resize',function(){syncTryonFromTheme();});
 setTimeout(function(){
 	var w=document.querySelector('.etryon-tryon-wrap');
 	if(w&&!w.classList.contains('etryon-tryon-wrap--ready')){markTryonReady();}
@@ -529,7 +567,7 @@ EOT;
 			$image_url = wc_placeholder_img_src( 'full' );
 		}
 		$label = $this->get_text( 'etryon_text_btn_tryon', __( 'Virtual try-on', 'etryon-virtual-try-on' ) );
-		$helper_default = __( 'Upload a photo. See your try-on instantly.', 'etryon-virtual-try-on' );
+		$helper_default = __( 'See how it looks on you before you buy.', 'etryon-virtual-try-on' );
 		$helper_text    = $this->get_text( 'etryon_text_tryon_btn_helper', $helper_default );
 		$hide_helper    = 1 === (int) get_option( 'etryon_hide_tryon_btn_helper', 0 );
 		$btn_icon       = (string) get_option( 'etryon_style_tryon_btn_icon', 'sparkle' );
@@ -558,19 +596,7 @@ EOT;
 		?>
 		<div class="<?php echo esc_attr( $wrap_class ); ?>" aria-hidden="true">
 			<button type="button" class="etryon-tryon-btn etryon-tryon-btn-primary etryon-tryon-storefront-btn" data-product-id="<?php echo esc_attr( (string) $product_id ); ?>" data-variation-id="0" data-image-url="<?php echo esc_url( $image_url ); ?>" data-product-title="<?php echo esc_attr( $product_title ); ?>" data-product-price-text="<?php echo esc_attr( $price_text ); ?>">
-				<?php if ( 'none' !== $btn_icon ) : ?>
-					<svg class="etryon-tryon-btn-icon etryon-tryon-btn-icon-sparkle" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" focusable="false">
-						<rect width="24" height="24" fill="none" />
-						<path class="etryon-analyze-board" stroke-linecap="round" stroke-width="1.85" stroke="currentColor" fill="none" d="M19.25 9.25V5.25C19.25 4.42157 18.5784 3.75 17.75 3.75H6.25C5.42157 3.75 4.75 4.42157 4.75 5.25V18.75C4.75 19.5784 5.42157 20.25 6.25 20.25H12.25" />
-						<g transform="translate(8.91 12.91) scale(1.18) translate(-8.91 -12.91)">
-							<path class="etryon-analyze-star-2" fill="currentColor" d="M9.18748 11.5066C9.12305 11.3324 8.87677 11.3324 8.81234 11.5066L8.49165 12.3732C8.47139 12.428 8.42823 12.4711 8.37348 12.4914L7.50681 12.8121C7.33269 12.8765 7.33269 13.1228 7.50681 13.1872L8.37348 13.5079C8.42823 13.5282 8.47139 13.5714 8.49165 13.6261L8.81234 14.4928C8.87677 14.6669 9.12305 14.6669 9.18748 14.4928L9.50818 13.6261C9.52844 13.5714 9.5716 13.5282 9.62634 13.5079L10.493 13.1872C10.6671 13.1228 10.6671 12.8765 10.493 12.8121L9.62634 12.4914C9.5716 12.4711 9.52844 12.428 9.50818 12.3732L9.18748 11.5066Z" />
-						</g>
-						<g transform="translate(11.5 8.4) scale(1.18) translate(-11.5 -8.4)">
-							<path class="etryon-analyze-star-1" fill="currentColor" d="M11.7345 6.63394C11.654 6.41629 11.3461 6.41629 11.2656 6.63394L10.8647 7.71728C10.8394 7.78571 10.7855 7.83966 10.717 7.86498L9.6337 8.26585C9.41605 8.34639 9.41605 8.65424 9.6337 8.73478L10.717 9.13565C10.7855 9.16097 10.8394 9.21493 10.8647 9.28335L11.2656 10.3667C11.3461 10.5843 11.654 10.5843 11.7345 10.3667L12.1354 9.28335C12.1607 9.21493 12.2147 9.16097 12.2831 9.13565L13.3664 8.73478C13.5841 8.65424 13.5841 8.34639 13.3664 8.26585L12.2831 7.86498C12.2147 7.83966 12.1607 7.78571 12.1354 7.71728L11.7345 6.63394Z" />
-						</g>
-						<path class="etryon-analyze-stick" stroke-linejoin="round" stroke-width="1.85" stroke="currentColor" fill="none" d="M17 14L21.2929 18.2929C21.6834 18.6834 21.6834 19.3166 21.2929 19.7071L20.7071 20.2929C20.3166 20.6834 19.6834 20.6834 19.2929 20.2929L15 16M17 14L15.7071 12.7071C15.3166 12.3166 14.6834 12.3166 14.2929 12.7071L13.7071 13.2929C13.3166 13.6834 13.3166 14.3166 13.7071 14.7071L15 16M17 14L15 16" />
-					</svg>
-				<?php endif; ?>
+				<?php echo self::get_tryon_button_icon_svg( $btn_icon ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Static trusted SVG markup. ?>
 				<span class="etryon-tryon-btn-label"><?php echo esc_html( $label ); ?></span>
 			</button>
 			<?php if ( ! $hide_helper && '' !== trim( (string) $helper_text ) ) : ?>

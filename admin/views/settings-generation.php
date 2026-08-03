@@ -61,7 +61,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 									<?php endforeach; ?>
 								</div>
 							</div>
-							<p class="etryon-admin-field__hint"><?php esc_html_e( 'Choose one scope. Intimate apparel, swimwear, and similarly revealing categories are not recommended—they are more likely to be rejected by the image model\'s policies, which can cause generation failures.', 'etryon-virtual-try-on' ); ?></p>
+							<p class="etryon-admin-field__hint"><?php esc_html_e( 'Choose one scope. Intimate apparel, swimwear, and similarly revealing categories are not recommended because they are more likely to be rejected by the image model\'s policies, which can cause generation failures.', 'etryon-virtual-try-on' ); ?></p>
 						</div>
 
 						<div class="etryon-admin-section-stack" data-etryon-toggle-target="etryon-product-scope" data-etryon-toggle-value="category" <?php echo $product_scope === 'category' ? '' : 'hidden'; ?>>
@@ -199,36 +199,17 @@ if ( ! defined( 'ABSPATH' ) ) {
 						<div class="etryon-admin-vip-block">
 							<div class="etryon-admin-vip-block__head">
 								<div class="etryon-admin-vip-block__title-wrap">
-									<h3 class="etryon-admin-vip-block__title"><?php esc_html_e( 'Background scene', 'etryon-virtual-try-on' ); ?></h3>
+									<h3 class="etryon-admin-vip-block__title"><?php esc_html_e( 'Background scenes', 'etryon-virtual-try-on' ); ?></h3>
 									<p class="etryon-admin-field__hint">
-										<?php esc_html_e( 'Background changes can affect face consistency. Multiple selection is supported, and each generation will randomly use one selected background.', 'etryon-virtual-try-on' ); ?>
+										<?php esc_html_e( 'Choose one or more scenes. Each generation randomly uses one selected scene unless a category or product rule overrides it.', 'etryon-virtual-try-on' ); ?>
 									</p>
 								</div>
 							</div>
 							<?php
-							$keep_label = __( 'Keep Original Background', 'etryon-virtual-try-on' );
-							$keep_key   = null;
-							foreach ( array( 'keep', 'product' ) as $candidate_key ) {
-								if ( isset( $bg_options_data[ $candidate_key ] ) ) {
-									$keep_key = $candidate_key;
-									break;
-								}
-							}
-							if ( null === $keep_key ) {
-								foreach ( $bg_options_data as $k => $meta ) {
-									if ( isset( $meta['label'] ) && (string) $meta['label'] === (string) $keep_label ) {
-										$keep_key = $k;
-										break;
-									}
-								}
-							}
-							if ( null === $keep_key ) {
-								$keep_key = array_key_first( $bg_options_data );
-							}
-
-							$vip_selected_keys = isset( $vip_background_keys ) && is_array( $vip_background_keys ) ? $vip_background_keys : array();
+							$default_background_key = isset( $bg_options_data['studio_look'] ) ? 'studio_look' : array_key_first( $bg_options_data );
+							$vip_selected_keys      = isset( $vip_background_keys ) && is_array( $vip_background_keys ) ? $vip_background_keys : array();
 							if ( empty( $vip_selected_keys ) ) {
-								$vip_selected_keys = array( $keep_key );
+								$vip_selected_keys = array( $default_background_key );
 							}
 							$vip_selected_set = array_flip( $vip_selected_keys );
 							?>
@@ -251,7 +232,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 										<?php else : ?>
 											<div class="etryon-admin-bg-card__preview etryon-admin-bg-card__preview--placeholder" aria-hidden="true"></div>
 										<?php endif; ?>
-										<span class="etryon-admin-bg-card__check" aria-hidden="true">√</span>
+										<span class="etryon-admin-bg-card__check" aria-hidden="true">&#10003;</span>
 										<div class="etryon-admin-bg-card__label"><?php echo esc_html( $label ); ?></div>
 									</label>
 								<?php endforeach; ?>

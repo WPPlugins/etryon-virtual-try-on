@@ -227,21 +227,52 @@ msgstr ""
 msgid "Invalid API key."
 msgstr ""
 
-#: includes/class-etryon-settings.php:290
-#: admin/views/settings-generation.php:175
-msgid "Keep Original Background"
+#: includes/class-etryon-settings.php:296
+msgid "Studio Look"
 msgstr ""
 
-#: includes/class-etryon-settings.php:311
-msgid "Reference product image background"
+#: includes/class-etryon-settings.php:300
+msgid "Everyday Look"
 msgstr ""
 
-#: includes/class-etryon-settings.php:315
-msgid "Luxury hotel suite"
+#: includes/class-etryon-settings.php:304
+msgid "City Outing"
 msgstr ""
 
-#: includes/class-etryon-settings.php:319
-msgid "Beach"
+#: includes/class-etryon-settings.php:308
+msgid "Workday Style"
+msgstr ""
+
+#: includes/class-etryon-settings.php:312
+msgid "Vacation Mood"
+msgstr ""
+
+#: includes/class-etryon-settings.php:316
+msgid "Date Night"
+msgstr ""
+
+#: includes/class-etryon-settings.php:320
+msgid "Party Moment"
+msgstr ""
+
+#: includes/class-etryon-settings.php:324
+msgid "Wedding Guest"
+msgstr ""
+
+#: includes/class-etryon-settings.php:328
+msgid "Active Day"
+msgstr ""
+
+#: includes/class-etryon-settings.php:332
+msgid "Outdoor Escape"
+msgstr ""
+
+#: includes/class-etryon-settings.php:336
+msgid "Cozy Home"
+msgstr ""
+
+#: includes/class-etryon-settings.php:340
+msgid "Shopping Day"
 msgstr ""
 
 #: includes/class-etryon-settings.php:338
