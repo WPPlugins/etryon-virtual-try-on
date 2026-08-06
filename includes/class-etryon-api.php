@@ -11,6 +11,23 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 class Etryon_Api {
 
+	/** Generate a server-side shopping guide for a completed try-on. */
+	public function get_style_verdict( $payload ) {
+		$response = $this->request( 'POST', 'v1/wordpress/style_verdict', $payload, '', 45 );
+		if ( 200 !== $response['code'] || empty( $response['body']['style_verdict'] ) || ! is_array( $response['body']['style_verdict'] ) ) {
+			$details = isset( $response['body']['error']['details'] ) && is_array( $response['body']['error']['details'] ) ? $response['body']['error']['details'] : array();
+			$diagnostic = isset( $details['diagnostic'] ) ? sanitize_text_field( (string) $details['diagnostic'] ) : '';
+			if ( '' !== $diagnostic ) {
+				error_log( sprintf( '[Etryon] AI Shopping Guide unavailable (HTTP %d): %s', (int) $response['code'], $diagnostic ) );
+			}
+			return array(
+				'error'      => __( 'AI shopping guide is temporarily unavailable.', 'etryon-virtual-try-on' ),
+				'diagnostic' => $diagnostic,
+			);
+		}
+		return array( 'style_verdict' => $response['body']['style_verdict'] );
+	}
+
 	/**
 	 * Base URL for etryon API router function.
 	 *

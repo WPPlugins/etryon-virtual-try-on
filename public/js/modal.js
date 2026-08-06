@@ -2,6 +2,7 @@
 	'use strict';
 
 	var modal = $('#etryon-tryon-modal');
+	var modalContent = modal.find('.etryon-tryon-modal-content');
 	var backdrop = modal.find('.etryon-tryon-modal-backdrop');
 	var closeBtn = modal.find('.etryon-tryon-modal-close');
 	var headerMainFull = modal.find('.etryon-tryon-header-main-full');
@@ -76,6 +77,7 @@
 	var noticeBox = noticeWrap.find('.etryon-tryon-notice');
 	var noticeText = noticeWrap.find('.etryon-tryon-notice-text');
 	var noticeAutoHide = null;
+	var styleVerdict = null;
 
 	var currentProductId = 0;
 	var currentVariationId = 0;
@@ -438,6 +440,30 @@
 		};
 	}
 
+	function currentStyleVerdictConfig() { var cfg = window.etryonTryon && window.etryonTryon.styleVerdict; return cfg && cfg.enabled ? cfg : null; }
+	function requestStyleVerdict(done) {
+		var cfg = currentStyleVerdictConfig();
+		if (!cfg || !lastAnalyticsTaskId) return done(null);
+		trackEvent('style_verdict_requested', lastAnalyticsTaskId);
+		$.post(window.etryonTryon.ajaxUrl, {
+			action: 'etryon_style_verdict', nonce: window.etryonTryon.nonce, task_id: lastAnalyticsTaskId
+		}).done(function(res) {
+			styleVerdict = res && res.success && res.data ? res.data.style_verdict : null;
+			if (!styleVerdict && window.console && console.warn) {
+				var diagnostic = res && res.data && res.data.diagnostic ? String(res.data.diagnostic) : '';
+				console.warn('[Etryon] AI Shopping Guide was not returned.', diagnostic || (res && res.data ? res.data : res));
+			}
+			trackEvent(styleVerdict ? 'style_verdict_succeeded' : 'style_verdict_failed', lastAnalyticsTaskId);
+			done(styleVerdict);
+		}).fail(function(xhr) {
+			if (window.console && console.warn) {
+				console.warn('[Etryon] AI Shopping Guide request failed.', xhr && xhr.responseJSON ? xhr.responseJSON : (xhr && xhr.responseText ? xhr.responseText : xhr));
+			}
+			trackEvent('style_verdict_failed', lastAnalyticsTaskId);
+			done(null);
+		});
+	}
+
 	function postOfferStorageKey(cfg) {
 		var resultKey = lastAnalyticsTaskId || resultImg.attr('src') || 'result';
 		return ['etryon_post_offer', window.location.host || 'site', String(currentProductId || 'product'), cfg.code, resultKey].join(':');
@@ -448,13 +474,24 @@
 			clearTimeout(postOfferTimer);
 			postOfferTimer = null;
 		}
-		modal.find('.etryon-tryon-post-offer').remove();
+		$(window).off('.etryonMirrorMomentMini');
+		modal.find('.etryon-tryon-post-offer, .etryon-tryon-post-offer__minimized').remove();
+	}
+
+	function positionMinimizedPostOffer(mini) {
+		var content = modalContent.get(0);
+		if (!content) return;
+		var rect = content.getBoundingClientRect();
+		mini.css({
+			left: Math.round(rect.left + (rect.width / 2)) + 'px',
+			top: Math.max(16, Math.round(rect.top - 14)) + 'px'
+		});
 	}
 
 	function showPostTryonOffer() {
-		var cfg = currentPostOfferConfig();
-		if (!cfg || addToCartCompleted || !resultWrap.is(':visible')) return;
-		var key = postOfferStorageKey(cfg);
+		var cfg = currentPostOfferConfig(), guideCfg = currentStyleVerdictConfig();
+		if ((!cfg && !styleVerdict) || addToCartCompleted || !resultWrap.is(':visible')) return;
+		var key = cfg ? postOfferStorageKey(cfg) : ['etryon_style_verdict', window.location.host, lastAnalyticsTaskId || 'result'].join(':');
 		try {
 			if (window.sessionStorage && sessionStorage.getItem(key) === '1') return;
 		} catch (e) {}
@@ -464,9 +501,12 @@
 				'<div class="etryon-tryon-post-offer__scrim"></div>' +
 				'<div class="etryon-tryon-post-offer__panel">' +
 					'<p class="etryon-tryon-post-offer__eyebrow">Limited offer</p>' +
-					'<p class="etryon-tryon-post-offer__title"></p>' +
-					'<p class="etryon-tryon-post-offer__body"></p>' +
-					'<p class="etryon-tryon-post-offer__code">Code: <strong></strong></p>' +
+					'<div class="etryon-tryon-post-offer__guide-layout"><img class="etryon-tryon-post-offer__guide-image" alt="Your virtual try-on result" /><div class="etryon-tryon-post-offer__guide-copy"><p class="etryon-tryon-post-offer__title"></p><div class="etryon-tryon-post-offer__guide"></div></div></div>' +
+					'<div class="etryon-tryon-post-offer__offer">' +
+						'<p class="etryon-tryon-post-offer__section-label"><span class="etryon-tryon-post-offer__offer-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M20.2 13.2 13.2 20.2a2 2 0 0 1-2.8 0l-7.1-7.1A2 2 0 0 1 2.7 11V4a2 2 0 0 1 2-2h7a2 2 0 0 1 1.4.6l7.1 7.1a2 2 0 0 1 0 2.8Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="7.5" cy="7.5" r="1.25" fill="currentColor"/></svg></span>Special offer</p>' +
+						'<p class="etryon-tryon-post-offer__body"></p>' +
+						'<p class="etryon-tryon-post-offer__code">Code: <strong></strong></p>' +
+					'</div>' +
 					'<div class="etryon-tryon-variant-selector etryon-tryon-offer-variant-selector"></div>' +
 					'<div class="etryon-tryon-post-offer__actions">' +
 						'<button type="button" class="etryon-tryon-post-offer__cta"></button>' +
@@ -475,22 +515,41 @@
 				'</div>' +
 			'</div>'
 		);
-		card.find('.etryon-tryon-post-offer__title').text(cfg.title);
-		card.find('.etryon-tryon-post-offer__body').text(cfg.body);
-		card.find('.etryon-tryon-post-offer__code strong').text(cfg.code);
-		card.find('.etryon-tryon-post-offer__cta').text(cfg.cta);
+		card.find('.etryon-tryon-post-offer__title').text(cfg ? cfg.title : 'Your mirror moment');
+		if (styleVerdict && styleVerdict.verdict) { card.find('.etryon-tryon-post-offer__eyebrow').text('Your mirror moment'); card.find('.etryon-tryon-post-offer__title').text(styleVerdict.verdict); card.find('.etryon-tryon-post-offer__guide-image').attr('src', resultImg.attr('src') || ''); var guide=card.find('.etryon-tryon-post-offer__guide').empty(); if(guideCfg&&guideCfg.showChips&&$.isArray(styleVerdict.best_for)&&styleVerdict.best_for.length) guide.append($('<p class="etryon-tryon-post-offer__guide-label">Best for</p>')).append($('<div class="etryon-tryon-post-offer__chips"></div>').append($.map(styleVerdict.best_for,function(chip){return $('<span></span>').text(chip);}))); if(guideCfg&&guideCfg.showTip&&styleVerdict.style_tip) { var styleTip=$('<div class="etryon-tryon-post-offer__tip"><p class="etryon-tryon-post-offer__tip-label">Style tip</p><p class="etryon-tryon-post-offer__tip-copy"></p></div>'); styleTip.find('.etryon-tryon-post-offer__tip-copy').text(styleVerdict.style_tip); guide.append(styleTip); } } else { card.find('.etryon-tryon-post-offer__guide-layout').remove(); }
+		if (cfg) { card.find('.etryon-tryon-post-offer__offer').show(); card.find('.etryon-tryon-post-offer__body').text(cfg.body); card.find('.etryon-tryon-post-offer__code strong').text(cfg.code); card.find('.etryon-tryon-post-offer__cta').text(cfg.cta); } else { card.find('.etryon-tryon-post-offer__offer').remove(); card.find('.etryon-tryon-post-offer__cta').text((window.etryonTryon.strings || {}).addToCart || 'Add to cart'); }
 		card.find('.etryon-tryon-post-offer__scrim').on('click', function () {
-			trackEvent('offer_dismissed', lastAnalyticsTaskId);
-			removePostTryonOffer();
+			// Treat an outside click as a non-destructive dismissal so the shopper
+			// can reopen the offer or shopping guide from its minimized control.
+			card.find('.etryon-tryon-post-offer__dismiss').trigger('click');
 		});
 		card.find('.etryon-tryon-post-offer__dismiss').on('click', function () {
-			trackEvent('offer_dismissed', lastAnalyticsTaskId);
-			try {
-				if (window.sessionStorage) sessionStorage.setItem(key, '1');
-			} catch (e) {}
-			removePostTryonOffer();
+			trackEvent(styleVerdict ? 'style_verdict_minimized' : 'offer_dismissed', lastAnalyticsTaskId);
+			var miniLabel = styleVerdict ? 'Your mirror moment' : 'Limited offer';
+			var mini = $('<button type="button" class="etryon-tryon-post-offer__minimized is-entering"></button>').text(miniLabel);
+			mini.on('click', function () {
+				var miniButton = $(this);
+				$(window).off('.etryonMirrorMomentMini');
+				modal.append(card);
+				card.removeClass('is-minimized').addClass('is-restoring');
+				miniButton.addClass('is-opening');
+				setTimeout(function () {
+					miniButton.remove();
+					card.removeClass('is-restoring');
+				}, 240);
+			});
+			card.addClass('is-minimized');
+			setTimeout(function () {
+				card.detach();
+				modal.append(mini);
+				positionMinimizedPostOffer(mini);
+				$(window).off('.etryonMirrorMomentMini').on('resize.etryonMirrorMomentMini orientationchange.etryonMirrorMomentMini', function () {
+					positionMinimizedPostOffer(mini);
+				});
+			}, 220);
 		});
 		card.find('.etryon-tryon-post-offer__cta').on('click', function () {
+			if (!cfg) { trackEvent('style_verdict_clicked', lastAnalyticsTaskId); removePostTryonOffer(); doAddToCart(); return; }
 			if ($(this).attr('aria-disabled') === 'true') {
 				promptSelectRequiredOptions();
 				return;
@@ -539,17 +598,14 @@
 		});
 		modal.append(card);
 		renderWooResultVariantSelector();
-		trackEvent('offer_shown', lastAnalyticsTaskId);
+		trackEvent(styleVerdict ? 'style_verdict_shown' : 'offer_shown', lastAnalyticsTaskId);
 	}
 
 	function schedulePostTryonOffer() {
 		removePostTryonOffer();
-		var cfg = currentPostOfferConfig();
-		if (!cfg) return;
-		postOfferTimer = setTimeout(function () {
-			postOfferTimer = null;
-			showPostTryonOffer();
-		}, cfg.delayMs);
+		var cfg = currentPostOfferConfig(), guideCfg = currentStyleVerdictConfig();
+		if (!cfg && !guideCfg) return;
+		var due = Date.now() + (cfg ? cfg.delayMs : 0); requestStyleVerdict(function () { if (!styleVerdict && !cfg) return; postOfferTimer = setTimeout(function () { postOfferTimer = null; showPostTryonOffer(); }, Math.max(0, due - Date.now())); });
 	}
 
 	function invalidatePrefetch() {
@@ -620,6 +676,7 @@
 	}
 
 	function pollOrShowResult(taskId, data, onError) {
+		lastAnalyticsTaskId = taskId || '';
 		if (hasReadyResult(data)) {
 			showTryonResult(data);
 			acknowledgeTask(taskId);
@@ -859,7 +916,7 @@
 		}
 		startPixelLoader();
 		if (progressSubText && progressSubText.length) {
-			progressSubText.text(s.generatingHint || 'This usually takes around 10–20 seconds. You can keep browsing this page while we generate your look.');
+			progressSubText.text(s.generatingHint || 'Usually 20–30s — your new look is on the way.');
 		}
 		startFakeProgress();
 	}
@@ -871,6 +928,7 @@
 		stopPixelLoader();
 		setHeaderIconMode('history');
 		var resultUrl = (data && data.result_url) || '';
+		styleVerdict = null;
 		resultImg.attr('src', resultUrl);
 		var avatarResult = modal.find('.etryon-tryon-result-product-avatar-img');
 		if (avatarResult.length && currentGarmentUrl) {
@@ -1589,7 +1647,12 @@
 		hideUploadOverlay();
 	}
 
-	backdrop.on('click', closeModal);
+	// The backdrop is informational only. A try-on can contain an in-progress
+	// upload or result, so it must only be closed with its explicit close button.
+	backdrop.on('click', function (e) {
+		e.preventDefault();
+		e.stopPropagation();
+	});
 	closeBtn.on('click', closeModal);
 
 	if (cartSuccessBackdrop.length) {

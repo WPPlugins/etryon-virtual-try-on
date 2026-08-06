@@ -892,6 +892,7 @@
   color: var(--etryon-admin-primary-strong);
 }
 
+
 .etryon-admin-bg-select .etryon-admin-select__option {
   display: flex;
   align-items: center;
@@ -1328,7 +1329,8 @@
   display: flex;
   justify-content: flex-start;
   margin-top: 18px;
-  padding: 0 28px 28px;
+  /* The card body already provides the shared content gutter. */
+  padding: 0;
   gap: 12px;
 }
 

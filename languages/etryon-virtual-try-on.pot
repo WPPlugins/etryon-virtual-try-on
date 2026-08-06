@@ -339,7 +339,7 @@ msgid "See your virtual try-on instantly"
 msgstr ""
 
 #: includes/class-etryon-frontend.php:84
-msgid "Usually 20–40 sec — your new look is on the way!"
+msgid "Usually 20–30s — your new look is on the way."
 msgstr ""
 
 #: includes/class-etryon-frontend.php:90

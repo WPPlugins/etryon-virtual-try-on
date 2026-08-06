@@ -131,7 +131,7 @@ class Etryon_Frontend {
 				'generateNowBtn' => $this->get_text( 'etryon_text_generate_now_btn', __( 'Try it on now', 'etryon-virtual-try-on' ) ),
 				'preparingTryOn' => $this->get_text( 'etryon_text_preparing_tryon', __( 'Preparing try-on', 'etryon-virtual-try-on' ) ),
 				'processingImage' => $this->get_text( 'etryon_text_processing_image', __( 'Processing image', 'etryon-virtual-try-on' ) ),
-				'generatingHint' => $this->get_text( 'etryon_text_generating_hint', __( 'Usually 20–40 sec — your new look is on the way!', 'etryon-virtual-try-on' ) ),
+				'generatingHint' => $this->get_text( 'etryon_text_generating_hint', __( 'Usually 20–30s — your new look is on the way.', 'etryon-virtual-try-on' ) ),
 				'changePhoto' => $this->get_text( 'etryon_text_change_photo', __( 'Change photo', 'etryon-virtual-try-on' ) ),
 				'generating' => $this->get_text( 'etryon_text_generating', __( 'Generating…', 'etryon-virtual-try-on' ) ),
 				'resultTitle' => $this->get_text( 'etryon_text_result_title', __( 'LOOKS GREAT!', 'etryon-virtual-try-on' ) ),
@@ -184,6 +184,13 @@ class Etryon_Frontend {
 				'body'    => $post_offer_body,
 				'cta'     => (string) get_option( 'etryon_post_tryon_offer_cta', 'Apply offer' ),
 				'delayMs' => max( 1, min( 30, (int) get_option( 'etryon_post_tryon_offer_delay_seconds', 8 ) ) ) * 1000,
+			),
+			'styleVerdict' => array(
+				'enabled'    => (bool) get_option( 'etryon_style_verdict_enabled', 0 ),
+				'language'   => (string) get_option( 'etryon_style_verdict_language', 'auto' ),
+				'tone'       => (string) get_option( 'etryon_style_verdict_tone', 'friendly' ),
+				'showChips'  => (bool) get_option( 'etryon_style_verdict_show_chips', 1 ),
+				'showTip'    => (bool) get_option( 'etryon_style_verdict_show_tip', 1 ),
 			),
 			'styleLocks' => array(
 				'fontTitle' => '' !== trim( (string) get_option( 'etryon_style_font_title', '' ) ),
@@ -404,6 +411,9 @@ EOT;
 
 	private function get_text( $key, $default ) {
 		$value = Etryon_I18n::translate_option( $key, $default );
+		if ( 'etryon_text_generating_hint' === $key && preg_match( '/^Usually\\s+20\\s*(?:-|–|—)\\s*40\\s*(?:s|sec(?:onds)?)\\b/i', $value ) ) {
+			return $default;
+		}
 		if ( 'etryon_text_recent_photo_btn' === $key && 'Use Recent Photo' === $value ) {
 			return __( 'Use recent upload', 'etryon-virtual-try-on' );
 		}

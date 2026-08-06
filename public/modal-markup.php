@@ -50,19 +50,19 @@ $etryon_recent_enabled = (int) get_option( 'etryon_recent_uploads_enabled', 1 );
 				<div class="etryon-tryon-look-panel etryon-tryon-look-panel-photo">
 					<div class="etryon-tryon-look-panel-inner">
 						<img class="etryon-tryon-look-panel-img" src="<?php echo esc_url( ETRYON_TRYON_PLUGIN_URL . 'public/images/1.png' ); ?>" alt="" />
-						<div class="etryon-tryon-look-panel-caption"><?php esc_html_e( 'Upload your photo', 'etryon-virtual-try-on' ); ?></div>
+						<div class="etryon-tryon-look-panel-caption"><span class="etryon-tryon-look-panel-caption-text"><?php esc_html_e( 'Upload your photo', 'etryon-virtual-try-on' ); ?></span></div>
 					</div>
 				</div>
 				<div class="etryon-tryon-look-panel etryon-tryon-look-panel-product">
 					<div class="etryon-tryon-look-panel-inner">
 						<img class="etryon-tryon-look-panel-img" src="<?php echo esc_url( ETRYON_TRYON_PLUGIN_URL . 'public/images/2.png' ); ?>" alt="" />
-						<div class="etryon-tryon-look-panel-caption"><?php esc_html_e( 'The item', 'etryon-virtual-try-on' ); ?></div>
+						<div class="etryon-tryon-look-panel-caption"><span class="etryon-tryon-look-panel-caption-text"><?php esc_html_e( 'The item', 'etryon-virtual-try-on' ); ?></span></div>
 					</div>
 				</div>
 				<div class="etryon-tryon-look-panel etryon-tryon-look-panel-result">
 					<div class="etryon-tryon-look-panel-inner">
 						<img class="etryon-tryon-look-panel-img" src="<?php echo esc_url( ETRYON_TRYON_PLUGIN_URL . 'public/images/3.png' ); ?>" alt="" />
-						<div class="etryon-tryon-look-panel-caption"><?php esc_html_e( 'See how this looks on you before buying', 'etryon-virtual-try-on' ); ?></div>
+						<div class="etryon-tryon-look-panel-caption"><span class="etryon-tryon-look-panel-caption-text"><?php esc_html_e( 'See how this looks on you before buying', 'etryon-virtual-try-on' ); ?></span></div>
 					</div>
 				</div>
 			</div>

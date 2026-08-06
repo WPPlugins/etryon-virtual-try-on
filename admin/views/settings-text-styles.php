@@ -293,7 +293,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 								</div>
 								<div class="etryon-admin-field">
 									<label class="etryon-admin-field__label" for="etryon_text_generating_hint"><?php esc_html_e( 'Hint', 'etryon-virtual-try-on' ); ?></label>
-									<input class="etryon-admin-input" type="text" id="etryon_text_generating_hint" name="etryon_text_generating_hint" value="<?php echo esc_attr( $text_generating_hint ); ?>" placeholder="<?php echo esc_attr( 'Usually 10–30 sec — your new look is on the way.' ); ?>" data-etryon-ts-text="generatingHint" />
+									<input class="etryon-admin-input" type="text" id="etryon_text_generating_hint" name="etryon_text_generating_hint" value="<?php echo esc_attr( $text_generating_hint ); ?>" placeholder="<?php echo esc_attr( 'Usually 20–30s — your new look is on the way.' ); ?>" data-etryon-ts-text="generatingHint" />
 								</div>
 								<div class="etryon-admin-field">
 									<label class="etryon-admin-field__label" for="etryon_text_ai_disclaimer"><?php esc_html_e( 'AI disclaimer', 'etryon-virtual-try-on' ); ?></label>
@@ -446,19 +446,19 @@ if ( ! defined( 'ABSPATH' ) ) {
 											<div class="etryon-tryon-look-panel etryon-tryon-look-panel-photo">
 												<div class="etryon-tryon-look-panel-inner">
 													<img class="etryon-tryon-look-panel-img" src="<?php echo esc_url( ETRYON_TRYON_PLUGIN_URL . 'public/images/1.png' ); ?>" alt="" />
-													<div class="etryon-tryon-look-panel-caption"><?php esc_html_e( 'Upload your photo', 'etryon-virtual-try-on' ); ?></div>
+											<div class="etryon-tryon-look-panel-caption"><span class="etryon-tryon-look-panel-caption-text"><?php esc_html_e( 'Upload your photo', 'etryon-virtual-try-on' ); ?></span></div>
 												</div>
 											</div>
 											<div class="etryon-tryon-look-panel etryon-tryon-look-panel-product">
 												<div class="etryon-tryon-look-panel-inner">
 													<img class="etryon-tryon-look-panel-img" src="<?php echo esc_url( ETRYON_TRYON_PLUGIN_URL . 'public/images/2.png' ); ?>" alt="" />
-													<div class="etryon-tryon-look-panel-caption"><?php esc_html_e( 'The item', 'etryon-virtual-try-on' ); ?></div>
+											<div class="etryon-tryon-look-panel-caption"><span class="etryon-tryon-look-panel-caption-text"><?php esc_html_e( 'The item', 'etryon-virtual-try-on' ); ?></span></div>
 												</div>
 											</div>
 											<div class="etryon-tryon-look-panel etryon-tryon-look-panel-result">
 												<div class="etryon-tryon-look-panel-inner">
 													<img class="etryon-tryon-look-panel-img" src="<?php echo esc_url( ETRYON_TRYON_PLUGIN_URL . 'public/images/3.png' ); ?>" alt="" />
-													<div class="etryon-tryon-look-panel-caption"><?php esc_html_e( 'See how this looks on you before buying', 'etryon-virtual-try-on' ); ?></div>
+											<div class="etryon-tryon-look-panel-caption"><span class="etryon-tryon-look-panel-caption-text"><?php esc_html_e( 'See how this looks on you before buying', 'etryon-virtual-try-on' ); ?></span></div>
 												</div>
 											</div>
 										</div>
@@ -538,19 +538,19 @@ if ( ! defined( 'ABSPATH' ) ) {
 											<div class="etryon-tryon-look-panel etryon-tryon-look-panel-photo">
 												<div class="etryon-tryon-look-panel-inner">
 													<img class="etryon-tryon-look-panel-img" src="<?php echo esc_url( ETRYON_TRYON_PLUGIN_URL . 'public/images/1.png' ); ?>" alt="" />
-													<div class="etryon-tryon-look-panel-caption"><?php esc_html_e( 'Upload your photo', 'etryon-virtual-try-on' ); ?></div>
+											<div class="etryon-tryon-look-panel-caption"><span class="etryon-tryon-look-panel-caption-text"><?php esc_html_e( 'Upload your photo', 'etryon-virtual-try-on' ); ?></span></div>
 												</div>
 											</div>
 											<div class="etryon-tryon-look-panel etryon-tryon-look-panel-product">
 												<div class="etryon-tryon-look-panel-inner">
 													<img class="etryon-tryon-look-panel-img" src="<?php echo esc_url( ETRYON_TRYON_PLUGIN_URL . 'public/images/2.png' ); ?>" alt="" />
-													<div class="etryon-tryon-look-panel-caption"><?php esc_html_e( 'The item', 'etryon-virtual-try-on' ); ?></div>
+											<div class="etryon-tryon-look-panel-caption"><span class="etryon-tryon-look-panel-caption-text"><?php esc_html_e( 'The item', 'etryon-virtual-try-on' ); ?></span></div>
 												</div>
 											</div>
 											<div class="etryon-tryon-look-panel etryon-tryon-look-panel-result">
 												<div class="etryon-tryon-look-panel-inner">
 													<img class="etryon-tryon-look-panel-img" src="<?php echo esc_url( ETRYON_TRYON_PLUGIN_URL . 'public/images/3.png' ); ?>" alt="" />
-													<div class="etryon-tryon-look-panel-caption"><?php esc_html_e( 'See how this looks on you before buying', 'etryon-virtual-try-on' ); ?></div>
+											<div class="etryon-tryon-look-panel-caption"><span class="etryon-tryon-look-panel-caption-text"><?php esc_html_e( 'See how this looks on you before buying', 'etryon-virtual-try-on' ); ?></span></div>
 												</div>
 											</div>
 										</div>
@@ -701,7 +701,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 											<span class="etryon-tryon-progress-meta-right"><span class="etryon-tryon-progress-percent">38%</span></span>
 										</div>
 										<p class="etryon-tryon-progress-subtext" data-etryon-preview-text="generatingHint" style="display:flex;width:fit-content;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:11px;padding-inline:18px;margin-inline:auto;max-width:100%;">
-											<?php echo esc_html( $text_generating_hint !== '' ? $text_generating_hint : 'Usually 10–30 sec — your new look is on the way.' ); ?>
+										<?php echo esc_html( $text_generating_hint !== '' ? $text_generating_hint : 'Usually 20–30s — your new look is on the way.' ); ?>
 										</p>
 										<hr class="etryon-tryon-progress-divider" aria-hidden="true" />
 										<p class="etryon-tryon-progress-disclaimer" data-etryon-preview-text="aiDisclaimer"><?php echo esc_html( $text_ai_disclaimer !== '' ? $text_ai_disclaimer : 'AI can make mistakes. Please review results.' ); ?></p>

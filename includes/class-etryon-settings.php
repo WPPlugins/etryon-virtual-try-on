@@ -527,13 +527,18 @@ class Etryon_Settings {
 		register_setting( 'etryon_generation_output', 'etryon_background_category_rules', array( 'default' => array(), 'sanitize_callback' => array( $this, 'sanitize_background_rule_map' ) ) );
 		register_setting( 'etryon_generation_output', 'etryon_background_product_rules', array( 'default' => array(), 'sanitize_callback' => array( $this, 'sanitize_background_rule_map' ) ) );
 		register_setting( 'etryon_generation_output', 'etryon_beauty_enabled', array( 'default' => '0', 'sanitize_callback' => array( $this, 'sanitize_beauty_enabled' ) ) );
-		register_setting( 'etryon_marketing', 'etryon_post_tryon_offer_enabled', array( 'default' => '0', 'sanitize_callback' => array( $this, 'sanitize_post_offer_enabled' ) ) );
-		register_setting( 'etryon_marketing', 'etryon_post_tryon_offer_code', array( 'default' => '', 'sanitize_callback' => array( $this, 'sanitize_post_offer_code' ) ) );
-		register_setting( 'etryon_marketing', 'etryon_post_tryon_offer_title', array( 'default' => 'Like this look?', 'sanitize_callback' => 'sanitize_text_field' ) );
-		register_setting( 'etryon_marketing', 'etryon_post_tryon_offer_discount', array( 'default' => '10%', 'sanitize_callback' => array( $this, 'sanitize_post_offer_discount' ) ) );
-		register_setting( 'etryon_marketing', 'etryon_post_tryon_offer_body', array( 'default' => 'Order now and use this code to save 10%.', 'sanitize_callback' => 'sanitize_text_field' ) );
-		register_setting( 'etryon_marketing', 'etryon_post_tryon_offer_cta', array( 'default' => 'Apply offer', 'sanitize_callback' => 'sanitize_text_field' ) );
-		register_setting( 'etryon_marketing', 'etryon_post_tryon_offer_delay_seconds', array( 'default' => '8', 'sanitize_callback' => array( $this, 'sanitize_post_offer_delay_seconds' ) ) );
+		register_setting( 'etryon_post_tryon_offer', 'etryon_post_tryon_offer_enabled', array( 'default' => '0', 'sanitize_callback' => array( $this, 'sanitize_post_offer_enabled' ) ) );
+		register_setting( 'etryon_post_tryon_offer', 'etryon_post_tryon_offer_code', array( 'default' => '', 'sanitize_callback' => array( $this, 'sanitize_post_offer_code' ) ) );
+		register_setting( 'etryon_post_tryon_offer', 'etryon_post_tryon_offer_title', array( 'default' => 'Like this look?', 'sanitize_callback' => 'sanitize_text_field' ) );
+		register_setting( 'etryon_post_tryon_offer', 'etryon_post_tryon_offer_discount', array( 'default' => '10%', 'sanitize_callback' => array( $this, 'sanitize_post_offer_discount' ) ) );
+		register_setting( 'etryon_post_tryon_offer', 'etryon_post_tryon_offer_body', array( 'default' => 'Order now and use this code to save 10%.', 'sanitize_callback' => 'sanitize_text_field' ) );
+		register_setting( 'etryon_post_tryon_offer', 'etryon_post_tryon_offer_cta', array( 'default' => 'Apply offer', 'sanitize_callback' => 'sanitize_text_field' ) );
+		register_setting( 'etryon_post_tryon_offer', 'etryon_post_tryon_offer_delay_seconds', array( 'default' => '8', 'sanitize_callback' => array( $this, 'sanitize_post_offer_delay_seconds' ) ) );
+		register_setting( 'etryon_ai_shopping_guide', 'etryon_style_verdict_enabled', array( 'default' => '0', 'sanitize_callback' => array( $this, 'sanitize_toggle' ) ) );
+		register_setting( 'etryon_ai_shopping_guide', 'etryon_style_verdict_language', array( 'default' => 'auto', 'sanitize_callback' => array( $this, 'sanitize_style_verdict_language' ) ) );
+		register_setting( 'etryon_ai_shopping_guide', 'etryon_style_verdict_tone', array( 'default' => 'friendly', 'sanitize_callback' => array( $this, 'sanitize_style_verdict_tone' ) ) );
+		register_setting( 'etryon_ai_shopping_guide', 'etryon_style_verdict_show_chips', array( 'default' => '1', 'sanitize_callback' => array( $this, 'sanitize_toggle' ) ) );
+		register_setting( 'etryon_ai_shopping_guide', 'etryon_style_verdict_show_tip', array( 'default' => '1', 'sanitize_callback' => array( $this, 'sanitize_toggle' ) ) );
 		register_setting( 'etryon_storage', 'etryon_upload_allowed_types', array( 'default' => 'jpg,jpeg,png,webp', 'sanitize_callback' => 'sanitize_text_field' ) );
 		register_setting( 'etryon_storage', 'etryon_upload_max_bytes', array( 'default' => 5242880, 'sanitize_callback' => 'absint' ) );
 		register_setting( 'etryon_storage', 'etryon_recent_uploads_enabled', array( 'default' => '1', 'sanitize_callback' => array( $this, 'sanitize_toggle' ) ) );
@@ -592,7 +597,7 @@ class Etryon_Settings {
 		}
 		if ( '' === $posted_code ) {
 			add_settings_error(
-				'etryon_marketing',
+				'etryon_post_tryon_offer',
 				'etryon_post_tryon_offer_code_required',
 				__( 'Coupon code is required before enabling the post-try-on offer.', 'etryon-virtual-try-on' ),
 				'error'
@@ -610,6 +615,16 @@ class Etryon_Settings {
 			return '10%';
 		}
 		return substr( $text, 0, 32 );
+	}
+
+	public function sanitize_style_verdict_language( $value ) {
+		$value = sanitize_key( (string) $value );
+		return in_array( $value, array( 'auto', 'en', 'zh' ), true ) ? $value : 'auto';
+	}
+
+	public function sanitize_style_verdict_tone( $value ) {
+		$value = sanitize_key( (string) $value );
+		return in_array( $value, array( 'friendly', 'concise', 'premium', 'playful' ), true ) ? $value : 'friendly';
 	}
 
 	private function get_post_offer_default_body( $discount ) {
@@ -818,6 +833,11 @@ class Etryon_Settings {
 		}
 		$post_offer_cta     = (string) get_option( 'etryon_post_tryon_offer_cta', 'Apply offer' );
 		$post_offer_delay   = (string) get_option( 'etryon_post_tryon_offer_delay_seconds', '8' );
+		$style_verdict_enabled = (int) get_option( 'etryon_style_verdict_enabled', 0 );
+		$style_verdict_language = (string) get_option( 'etryon_style_verdict_language', 'auto' );
+		$style_verdict_tone = (string) get_option( 'etryon_style_verdict_tone', 'friendly' );
+		$style_verdict_show_chips = (int) get_option( 'etryon_style_verdict_show_chips', 1 );
+		$style_verdict_show_tip = (int) get_option( 'etryon_style_verdict_show_tip', 1 );
 		include ETRYON_TRYON_PLUGIN_DIR . 'admin/views/settings-marketing.php';
 	}
 
@@ -841,6 +861,9 @@ class Etryon_Settings {
 		$text_generate_now_btn   = get_option( 'etryon_text_generate_now_btn', '' );
 		$text_generating         = get_option( 'etryon_text_generating', '' );
 		$text_generating_hint    = get_option( 'etryon_text_generating_hint', '' );
+		if ( preg_match( '/^Usually\\s+20\\s*(?:-|–|—)\\s*40\\s*(?:s|sec(?:onds)?)\\b/i', $text_generating_hint ) ) {
+			$text_generating_hint = 'Usually 20–30s — your new look is on the way.';
+		}
 		$text_ai_disclaimer      = get_option( 'etryon_text_ai_disclaimer', '' );
 		$text_result_title       = get_option( 'etryon_text_result_title', '' );
 		$text_result_subtitle    = get_option( 'etryon_text_result_subtitle', '' );

@@ -6,7 +6,7 @@ Requires at least: 6.2
 Tested up to: 7.0
 Requires PHP: 7.4
 Requires Plugins: woocommerce
-Stable tag: 1.0.31
+Stable tag: 1.0.32
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -122,6 +122,11 @@ By default, uninstalling the plugin **does not** delete its options or custom da
 9. Images & Storage: upload limits, retention, and uninstall guidance.
 
 == Changelog ==
+
+= 1.0.32 =
+* Added AI Shopping Guide and a unified Your mirror moment conversion popup after a successful try-on.
+* Added independent marketing controls for post-try-on offers and AI Shopping Guide preferences.
+* Improved modal accessibility, mobile layout, upload behavior, result interactions, and storefront styling consistency.
 
 = 1.0.31 =
 * Added new background scene options for different shopping moments.

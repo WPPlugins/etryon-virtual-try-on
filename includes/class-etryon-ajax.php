@@ -53,7 +53,33 @@ class Etryon_Ajax {
 		add_action( 'wp_ajax_nopriv_etryon_check_tryon_allowed', array( $this, 'check_tryon_allowed' ) );
 		add_action( 'wp_ajax_etryon_track_event', array( $this, 'track_event' ) );
 		add_action( 'wp_ajax_nopriv_etryon_track_event', array( $this, 'track_event' ) );
+		add_action( 'wp_ajax_etryon_style_verdict', array( $this, 'style_verdict' ) );
+		add_action( 'wp_ajax_nopriv_etryon_style_verdict', array( $this, 'style_verdict' ) );
 		add_action( 'etryon_finalize_create_task', array( __CLASS__, 'run_finalize_create_task_event' ), 10, 2 );
+	}
+
+	/** Return a cached, server-generated AI shopping guide for a completed task. */
+	public function style_verdict() {
+		$this->verify_nonce();
+		if ( ! (bool) get_option( 'etryon_style_verdict_enabled', 0 ) ) wp_send_json_success( array( 'status' => 'disabled' ) );
+		$task_id = isset( $_POST['task_id'] ) ? sanitize_text_field( wp_unslash( $_POST['task_id'] ) ) : '';
+		if ( '' === $task_id ) wp_send_json_error( array( 'message' => __( 'Try-on result is missing.', 'etryon-virtual-try-on' ) ) );
+		global $wpdb; $table = Etryon_DB::table_generations();
+		$row = $wpdb->get_row( $wpdb->prepare( "SELECT task_id, status, result_image_url, product_id, variation_id FROM {$table} WHERE task_id = %s", $task_id ), ARRAY_A );
+		if ( ! is_array( $row ) || 'succeeded' !== (string) $row['status'] || empty( $row['result_image_url'] ) ) wp_send_json_error( array( 'message' => __( 'Try-on result is not ready.', 'etryon-virtual-try-on' ) ) );
+		$config = array( 'language' => (string) get_option( 'etryon_style_verdict_language', 'auto' ), 'tone' => (string) get_option( 'etryon_style_verdict_tone', 'friendly' ) );
+		$cache_key = 'etryon_style_verdict_' . md5( $task_id . '|' . $row['result_image_url'] . '|' . wp_json_encode( $config ) ); $cached = get_transient( $cache_key );
+		if ( is_array( $cached ) ) wp_send_json_success( array( 'status' => 'ready', 'style_verdict' => $cached ) );
+		$product = function_exists( 'wc_get_product' ) ? wc_get_product( (int) ( $row['variation_id'] ?: $row['product_id'] ) ) : false;
+		$parent = $product && $product->is_type( 'variation' ) ? wc_get_product( $product->get_parent_id() ) : $product;
+		$result = ( new Etryon_Api() )->get_style_verdict( array( 'result_image_url' => esc_url_raw( $row['result_image_url'] ), 'product_title' => $parent ? $parent->get_name() : '', 'product_description' => $parent ? wp_strip_all_tags( $parent->get_short_description() ?: $parent->get_description() ) : '', 'variant_title' => $product ? $product->get_name() : '', 'language' => $config['language'], 'tone' => $config['tone'] ) );
+		if ( ! empty( $result['error'] ) ) {
+			wp_send_json_error( array(
+				'message'    => $result['error'],
+				'diagnostic' => isset( $result['diagnostic'] ) ? $result['diagnostic'] : '',
+			) );
+		}
+		set_transient( $cache_key, $result['style_verdict'], DAY_IN_SECONDS ); wp_send_json_success( array( 'status' => 'ready', 'style_verdict' => $result['style_verdict'] ) );
 	}
 
 	private function verify_nonce() {
@@ -158,6 +184,13 @@ class Etryon_Ajax {
 			'offer_shown',
 			'offer_clicked',
 			'offer_dismissed',
+			'style_verdict_requested',
+			'style_verdict_succeeded',
+			'style_verdict_failed',
+			'style_verdict_shown',
+			'style_verdict_clicked',
+			'style_verdict_dismissed',
+			'style_verdict_minimized',
 		);
 		$event_name = isset( $_POST['event_name'] ) ? sanitize_key( wp_unslash( $_POST['event_name'] ) ) : '';
 		$event_id   = isset( $_POST['event_id'] ) ? sanitize_text_field( wp_unslash( $_POST['event_id'] ) ) : '';

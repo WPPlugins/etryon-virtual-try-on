@@ -30,13 +30,18 @@ if ( ! defined( 'ABSPATH' ) ) {
 			<?php endif; ?>
 		</nav>
 
-		<?php settings_errors( 'etryon_marketing' ); ?>
-		<?php if ( isset( $_GET['settings-updated'] ) && 'true' === sanitize_text_field( wp_unslash( $_GET['settings-updated'] ) ) && empty( get_settings_errors( 'etryon_marketing' ) ) ) : ?>
-			<div class="notice notice-success is-dismissible"><p><?php esc_html_e( 'Marketing settings saved.', 'etryon-virtual-try-on' ); ?></p></div>
+		<?php settings_errors( 'etryon_post_tryon_offer' ); ?>
+		<?php settings_errors( 'etryon_ai_shopping_guide' ); ?>
+		<?php $saved_section = isset( $_GET['etryon_saved'] ) ? sanitize_key( wp_unslash( $_GET['etryon_saved'] ) ) : ''; ?>
+		<?php if ( isset( $_GET['settings-updated'] ) && 'true' === sanitize_text_field( wp_unslash( $_GET['settings-updated'] ) ) && 'ai-shopping-guide' === $saved_section && empty( get_settings_errors( 'etryon_ai_shopping_guide' ) ) ) : ?>
+			<div class="notice notice-success is-dismissible"><p><?php esc_html_e( 'AI Shopping Guide settings saved.', 'etryon-virtual-try-on' ); ?></p></div>
+		<?php elseif ( isset( $_GET['settings-updated'] ) && 'true' === sanitize_text_field( wp_unslash( $_GET['settings-updated'] ) ) && 'post-tryon-offer' === $saved_section && empty( get_settings_errors( 'etryon_post_tryon_offer' ) ) ) : ?>
+			<div class="notice notice-success is-dismissible"><p><?php esc_html_e( 'Post-try-on offer settings saved.', 'etryon-virtual-try-on' ); ?></p></div>
 		<?php endif; ?>
 
 		<form method="post" action="options.php" style="margin-top:20px;">
-			<?php settings_fields( 'etryon_marketing' ); ?>
+			<?php settings_fields( 'etryon_post_tryon_offer' ); ?>
+			<input type="hidden" name="_wp_http_referer" value="<?php echo esc_url( admin_url( 'admin.php?page=etryon-marketing&etryon_saved=post-tryon-offer' ) ); ?>" />
 			<section class="etryon-admin-card">
 				<div class="etryon-admin-card__head">
 					<h2 class="etryon-admin-card__title"><?php esc_html_e( 'Post-try-on offer', 'etryon-virtual-try-on' ); ?></h2>
@@ -86,7 +91,26 @@ if ( ! defined( 'ABSPATH' ) ) {
 					</div>
 				</div>
 				<div class="etryon-admin-submit">
-					<?php submit_button( __( 'Save marketing settings', 'etryon-virtual-try-on' ), 'primary', 'submit_marketing', false ); ?>
+					<?php submit_button( __( 'Save Post-try-on offer', 'etryon-virtual-try-on' ), 'primary', 'submit_post_tryon_offer', false ); ?>
+				</div>
+			</section>
+		</form>
+
+		<form method="post" action="options.php" style="margin-top:20px;">
+			<?php settings_fields( 'etryon_ai_shopping_guide' ); ?>
+			<input type="hidden" name="_wp_http_referer" value="<?php echo esc_url( admin_url( 'admin.php?page=etryon-marketing&etryon_saved=ai-shopping-guide' ) ); ?>" />
+			<section class="etryon-admin-card" style="margin-top:20px;">
+				<div class="etryon-admin-card__head"><h2 class="etryon-admin-card__title"><?php esc_html_e( 'AI Shopping Guide', 'etryon-virtual-try-on' ); ?></h2><p class="etryon-admin-card__desc"><?php esc_html_e( 'Show a conversion-focused guide after a successful try-on. It merges with the offer in one Your mirror moment popup.', 'etryon-virtual-try-on' ); ?></p></div>
+				<div class="etryon-admin-card__body">
+					<div class="etryon-admin-switch <?php echo $style_verdict_enabled ? 'is-active' : ''; ?>" data-etryon-switch><div class="etryon-admin-switch__meta"><div class="etryon-admin-switch__label"><?php esc_html_e( 'Enable AI Shopping Guide', 'etryon-virtual-try-on' ); ?></div><div class="etryon-admin-switch__hint"><?php esc_html_e( 'Available on every plan and shown when the AI guide is ready.', 'etryon-virtual-try-on' ); ?></div></div><input class="etryon-admin-hidden-input" type="hidden" name="etryon_style_verdict_enabled" value="<?php echo $style_verdict_enabled ? '1' : '0'; ?>" data-etryon-switch-input /><button class="etryon-admin-switch__button" type="button" role="switch" aria-checked="<?php echo $style_verdict_enabled ? 'true' : 'false'; ?>" data-etryon-switch-button></button></div>
+					<div class="etryon-admin-form-grid" style="margin-top:18px;">
+						<label class="etryon-admin-field"><span class="etryon-admin-field__label"><?php esc_html_e( 'Language', 'etryon-virtual-try-on' ); ?></span><div class="etryon-admin-select" data-etryon-select><input class="etryon-admin-hidden-input" type="hidden" id="etryon_style_verdict_language" name="etryon_style_verdict_language" value="<?php echo esc_attr( $style_verdict_language ); ?>" data-etryon-select-input /><button class="etryon-admin-select__trigger" type="button" data-etryon-select-trigger aria-expanded="false"><span data-etryon-select-label><?php echo esc_html( 'en' === $style_verdict_language ? __( 'English', 'etryon-virtual-try-on' ) : ( 'zh' === $style_verdict_language ? __( 'Chinese', 'etryon-virtual-try-on' ) : __( 'Auto-match storefront', 'etryon-virtual-try-on' ) ) ); ?></span><span class="etryon-admin-select__caret" aria-hidden="true"></span></button><div class="etryon-admin-select__menu" role="listbox"><button class="etryon-admin-select__option <?php echo 'auto' === $style_verdict_language ? 'is-selected' : ''; ?>" type="button" data-etryon-select-option data-value="auto" aria-selected="<?php echo 'auto' === $style_verdict_language ? 'true' : 'false'; ?>"><?php esc_html_e( 'Auto-match storefront', 'etryon-virtual-try-on' ); ?></button><button class="etryon-admin-select__option <?php echo 'en' === $style_verdict_language ? 'is-selected' : ''; ?>" type="button" data-etryon-select-option data-value="en" aria-selected="<?php echo 'en' === $style_verdict_language ? 'true' : 'false'; ?>"><?php esc_html_e( 'English', 'etryon-virtual-try-on' ); ?></button><button class="etryon-admin-select__option <?php echo 'zh' === $style_verdict_language ? 'is-selected' : ''; ?>" type="button" data-etryon-select-option data-value="zh" aria-selected="<?php echo 'zh' === $style_verdict_language ? 'true' : 'false'; ?>"><?php esc_html_e( 'Chinese', 'etryon-virtual-try-on' ); ?></button></div></div></label>
+						<label class="etryon-admin-field"><span class="etryon-admin-field__label"><?php esc_html_e( 'Tone', 'etryon-virtual-try-on' ); ?></span><div class="etryon-admin-select" data-etryon-select><input class="etryon-admin-hidden-input" type="hidden" id="etryon_style_verdict_tone" name="etryon_style_verdict_tone" value="<?php echo esc_attr( $style_verdict_tone ); ?>" data-etryon-select-input /><button class="etryon-admin-select__trigger" type="button" data-etryon-select-trigger aria-expanded="false"><span data-etryon-select-label><?php echo esc_html( ucfirst( $style_verdict_tone ) ); ?></span><span class="etryon-admin-select__caret" aria-hidden="true"></span></button><div class="etryon-admin-select__menu" role="listbox"><?php foreach ( array( 'friendly', 'concise', 'premium', 'playful' ) as $tone_option ) : ?><button class="etryon-admin-select__option <?php echo $style_verdict_tone === $tone_option ? 'is-selected' : ''; ?>" type="button" data-etryon-select-option data-value="<?php echo esc_attr( $tone_option ); ?>" aria-selected="<?php echo $style_verdict_tone === $tone_option ? 'true' : 'false'; ?>"><?php echo esc_html( ucfirst( $tone_option ) ); ?></button><?php endforeach; ?></div></div></label>
+					</div>
+					<div class="etryon-admin-form-grid" style="margin-top:18px;"><div class="etryon-admin-switch <?php echo $style_verdict_show_chips ? 'is-active' : ''; ?>" data-etryon-switch><div class="etryon-admin-switch__meta"><div class="etryon-admin-switch__label"><?php esc_html_e( 'Show best-for chips', 'etryon-virtual-try-on' ); ?></div></div><input class="etryon-admin-hidden-input" type="hidden" name="etryon_style_verdict_show_chips" value="<?php echo $style_verdict_show_chips ? '1' : '0'; ?>" data-etryon-switch-input /><button class="etryon-admin-switch__button" type="button" role="switch" aria-checked="<?php echo $style_verdict_show_chips ? 'true' : 'false'; ?>" data-etryon-switch-button></button></div><div class="etryon-admin-switch <?php echo $style_verdict_show_tip ? 'is-active' : ''; ?>" data-etryon-switch><div class="etryon-admin-switch__meta"><div class="etryon-admin-switch__label"><?php esc_html_e( 'Show one styling tip', 'etryon-virtual-try-on' ); ?></div></div><input class="etryon-admin-hidden-input" type="hidden" name="etryon_style_verdict_show_tip" value="<?php echo $style_verdict_show_tip ? '1' : '0'; ?>" data-etryon-switch-input /><button class="etryon-admin-switch__button" type="button" role="switch" aria-checked="<?php echo $style_verdict_show_tip ? 'true' : 'false'; ?>" data-etryon-switch-button></button></div></div>
+				</div>
+				<div class="etryon-admin-submit">
+					<?php submit_button( __( 'Save AI Shopping Guide settings', 'etryon-virtual-try-on' ), 'primary', 'submit_ai_shopping_guide', false ); ?>
 				</div>
 			</section>
 		</form>
