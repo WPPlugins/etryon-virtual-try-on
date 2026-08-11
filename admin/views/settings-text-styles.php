@@ -240,10 +240,6 @@ if ( ! defined( 'ABSPATH' ) ) {
 									<label class="etryon-admin-field__label" for="etryon_style_font_text"><?php esc_html_e( 'Body font (CSS font-family stack)', 'etryon-virtual-try-on' ); ?></label>
 									<input class="etryon-admin-input" type="text" id="etryon_style_font_text" name="etryon_style_font_text" value="<?php echo esc_attr( $style_font_text ); ?>" placeholder="<?php echo esc_attr( 'system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, sans-serif' ); ?>" data-etryon-ts-style="--etryon-font-body" />
 								</div>
-								<div class="etryon-admin-field">
-									<label class="etryon-admin-field__label" for="etryon_text_bottom_terms"><?php esc_html_e( 'Bottom terms / disclaimer', 'etryon-virtual-try-on' ); ?></label>
-									<input class="etryon-admin-input" type="text" id="etryon_text_bottom_terms" name="etryon_text_bottom_terms" value="<?php echo esc_attr( $text_bottom_terms ); ?>" placeholder="<?php echo esc_attr( 'By using Virtual Try-On, you agree to our Terms of Service. Your photos are processed securely.' ); ?>" data-etryon-ts-text="bottomTerms" />
-								</div>
 							</div>
 						</div>
 
@@ -290,14 +286,6 @@ if ( ! defined( 'ABSPATH' ) ) {
 								<div class="etryon-admin-field">
 									<label class="etryon-admin-field__label" for="etryon_text_generating"><?php esc_html_e( 'Generating text', 'etryon-virtual-try-on' ); ?></label>
 									<input class="etryon-admin-input" type="text" id="etryon_text_generating" name="etryon_text_generating" value="<?php echo esc_attr( $text_generating ); ?>" placeholder="<?php echo esc_attr( 'Generating…' ); ?>" data-etryon-ts-text="generating" />
-								</div>
-								<div class="etryon-admin-field">
-									<label class="etryon-admin-field__label" for="etryon_text_generating_hint"><?php esc_html_e( 'Hint', 'etryon-virtual-try-on' ); ?></label>
-									<input class="etryon-admin-input" type="text" id="etryon_text_generating_hint" name="etryon_text_generating_hint" value="<?php echo esc_attr( $text_generating_hint ); ?>" placeholder="<?php echo esc_attr( 'Usually 20–30s — your new look is on the way.' ); ?>" data-etryon-ts-text="generatingHint" />
-								</div>
-								<div class="etryon-admin-field">
-									<label class="etryon-admin-field__label" for="etryon_text_ai_disclaimer"><?php esc_html_e( 'AI disclaimer', 'etryon-virtual-try-on' ); ?></label>
-									<input class="etryon-admin-input" type="text" id="etryon_text_ai_disclaimer" name="etryon_text_ai_disclaimer" value="<?php echo esc_attr( $text_ai_disclaimer ); ?>" placeholder="<?php echo esc_attr( 'AI can make mistakes. Please review results.' ); ?>" data-etryon-ts-text="aiDisclaimer" />
 								</div>
 							</div>
 						</div>
@@ -502,12 +490,6 @@ if ( ! defined( 'ABSPATH' ) ) {
 											</div>
 										</div>
 									</div>
-									<div class="etryon-tryon-bottom-disclaimer">
-										<hr class="etryon-tryon-bottom-divider" />
-										<p class="etryon-tryon-disclaimer">
-											<span class="etryon-tryon-disclaimer-text" data-etryon-preview-text="bottomTerms"><?php echo esc_html( $text_bottom_terms !== '' ? $text_bottom_terms : 'By using Virtual Try-On, you agree to our Terms of Service. Your photos are processed securely.' ); ?></span>
-										</p>
-									</div>
 								</div>
 							</div>
 						</div>
@@ -594,12 +576,6 @@ if ( ! defined( 'ABSPATH' ) ) {
 											</div>
 										</div>
 									</div>
-									<div class="etryon-tryon-bottom-disclaimer">
-										<hr class="etryon-tryon-bottom-divider" />
-										<p class="etryon-tryon-disclaimer">
-											<span class="etryon-tryon-disclaimer-text" data-etryon-preview-text="bottomTerms"><?php echo esc_html( $text_bottom_terms !== '' ? $text_bottom_terms : 'By using Virtual Try-On, you agree to our Terms of Service. Your photos are processed securely.' ); ?></span>
-										</p>
-									</div>
 								</div>
 							</div>
 						</div>
@@ -654,12 +630,6 @@ if ( ! defined( 'ABSPATH' ) ) {
 											</div>
 										</div>
 									</div>
-									<div class="etryon-tryon-bottom-disclaimer">
-										<hr class="etryon-tryon-bottom-divider" />
-										<p class="etryon-tryon-disclaimer">
-											<span class="etryon-tryon-disclaimer-text" data-etryon-preview-text="bottomTerms"><?php echo esc_html( $text_bottom_terms !== '' ? $text_bottom_terms : 'By using Virtual Try-On, you agree to our Terms of Service. Your photos are processed securely.' ); ?></span>
-										</p>
-									</div>
 								</div>
 							</div>
 						</div>
@@ -700,17 +670,6 @@ if ( ! defined( 'ABSPATH' ) ) {
 											<span class="etryon-tryon-progress-meta-left">Processing</span>
 											<span class="etryon-tryon-progress-meta-right"><span class="etryon-tryon-progress-percent">38%</span></span>
 										</div>
-										<p class="etryon-tryon-progress-subtext" data-etryon-preview-text="generatingHint" style="display:flex;width:fit-content;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:11px;padding-inline:18px;margin-inline:auto;max-width:100%;">
-										<?php echo esc_html( $text_generating_hint !== '' ? $text_generating_hint : 'Usually 20–30s — your new look is on the way.' ); ?>
-										</p>
-										<hr class="etryon-tryon-progress-divider" aria-hidden="true" />
-										<p class="etryon-tryon-progress-disclaimer" data-etryon-preview-text="aiDisclaimer"><?php echo esc_html( $text_ai_disclaimer !== '' ? $text_ai_disclaimer : 'AI can make mistakes. Please review results.' ); ?></p>
-									</div>
-									<div class="etryon-tryon-bottom-disclaimer">
-										<hr class="etryon-tryon-bottom-divider" />
-										<p class="etryon-tryon-disclaimer">
-											<span class="etryon-tryon-disclaimer-text" data-etryon-preview-text="bottomTerms"><?php echo esc_html( $text_bottom_terms !== '' ? $text_bottom_terms : 'By using Virtual Try-On, you agree to our Terms of Service. Your photos are processed securely.' ); ?></span>
-										</p>
 									</div>
 								</div>
 							</div>
@@ -792,12 +751,6 @@ if ( ! defined( 'ABSPATH' ) ) {
 											</div>
 										</div>
 									</div>
-									<div class="etryon-tryon-bottom-disclaimer">
-										<hr class="etryon-tryon-bottom-divider" />
-										<p class="etryon-tryon-disclaimer">
-											<span class="etryon-tryon-disclaimer-text" data-etryon-preview-text="bottomTerms"><?php echo esc_html( $text_bottom_terms !== '' ? $text_bottom_terms : 'By using Virtual Try-On, you agree to our Terms of Service. Your photos are processed securely.' ); ?></span>
-										</p>
-									</div>
 								</div>
 							</div>
 						</div>
@@ -839,12 +792,6 @@ if ( ! defined( 'ABSPATH' ) ) {
 												<span data-etryon-preview-text="next"><?php echo esc_html( $text_next !== '' ? $text_next : 'Next' ); ?></span>
 											</button>
 										</div>
-									</div>
-									<div class="etryon-tryon-bottom-disclaimer">
-										<hr class="etryon-tryon-bottom-divider" />
-										<p class="etryon-tryon-disclaimer">
-											<span class="etryon-tryon-disclaimer-text" data-etryon-preview-text="bottomTerms"><?php echo esc_html( $text_bottom_terms !== '' ? $text_bottom_terms : 'By using Virtual Try-On, you agree to our Terms of Service. Your photos are processed securely.' ); ?></span>
-										</p>
 									</div>
 								</div>
 							</div>

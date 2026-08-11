@@ -189,9 +189,6 @@ $etryon_recent_enabled = (int) get_option( 'etryon_recent_uploads_enabled', 1 );
 					<span class="etryon-tryon-progress-meta-left"></span>
 					<span class="etryon-tryon-progress-meta-right"><span class="etryon-tryon-progress-percent">0%</span> <?php esc_html_e( 'Complete', 'etryon-virtual-try-on' ); ?></span>
 				</div>
-				<p class="etryon-tryon-progress-subtext"><?php esc_html_e( 'Usually 10–30 sec — your new look is on the way.', 'etryon-virtual-try-on' ); ?></p>
-				<hr class="etryon-tryon-progress-divider" aria-hidden="true" />
-				<p class="etryon-tryon-progress-disclaimer"><?php esc_html_e( 'AI can make mistakes. Please review results.', 'etryon-virtual-try-on' ); ?></p>
 			</div>
 		</div>
 		<div class="etryon-tryon-body etryon-tryon-body-history" style="display:none;">
@@ -256,12 +253,6 @@ $etryon_recent_enabled = (int) get_option( 'etryon_recent_uploads_enabled', 1 );
 					<img class="etryon-tryon-product-card-img" src="" alt="" />
 				</div>
 			</div>
-		</div>
-		<div class="etryon-tryon-bottom-disclaimer">
-			<hr class="etryon-tryon-bottom-divider" />
-			<p class="etryon-tryon-disclaimer">
-				<span class="etryon-tryon-disclaimer-text"><?php echo isset( $etryon_modal_bottom_terms ) ? esc_html( $etryon_modal_bottom_terms ) : esc_html__( 'By using Virtual Try-On, you agree to our Terms of Service. Your photos are processed securely.', 'etryon-virtual-try-on' ); ?></span>
-			</p>
 		</div>
 	</div>
 	<div class="etryon-tryon-cart-success-layer" aria-hidden="true">

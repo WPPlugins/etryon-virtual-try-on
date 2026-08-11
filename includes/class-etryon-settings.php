@@ -382,7 +382,6 @@ class Etryon_Settings {
 			'etryon_text_change_photo',
 			'etryon_text_generate_now_btn',
 			'etryon_text_generating',
-			'etryon_text_generating_hint',
 			'etryon_text_result_title',
 			'etryon_text_result_subtitle',
 			'etryon_text_add_to_cart',
@@ -394,8 +393,6 @@ class Etryon_Settings {
 			'etryon_text_history_title',
 			'etryon_text_previous',
 			'etryon_text_next',
-			'etryon_text_bottom_terms',
-			'etryon_text_ai_disclaimer',
 		);
 	}
 
@@ -431,9 +428,7 @@ class Etryon_Settings {
 				),
 			),
 			'general' => array(
-				'labels' => array(
-					'etryon_text_bottom_terms',
-				),
+				'labels' => array(),
 				'styles' => $this->get_text_styles_style_option_keys(),
 			),
 			'home' => array(
@@ -456,8 +451,6 @@ class Etryon_Settings {
 			'generating' => array(
 				'labels' => array(
 					'etryon_text_generating',
-					'etryon_text_generating_hint',
-					'etryon_text_ai_disclaimer',
 				),
 				'styles' => array(),
 			),
@@ -619,7 +612,7 @@ class Etryon_Settings {
 
 	public function sanitize_style_verdict_language( $value ) {
 		$value = sanitize_key( (string) $value );
-		return in_array( $value, array( 'auto', 'en', 'zh' ), true ) ? $value : 'auto';
+		return in_array( $value, array( 'auto', 'en', 'zh', 'es', 'fr', 'de', 'it', 'pt', 'ja', 'ko', 'nl', 'ar' ), true ) ? $value : 'auto';
 	}
 
 	public function sanitize_style_verdict_tone( $value ) {
@@ -650,6 +643,11 @@ class Etryon_Settings {
 		$intent_raw   = isset( $_POST['etryon_ts_intent'] ) ? sanitize_text_field( wp_unslash( (string) $_POST['etryon_ts_intent'] ) ) : '';
 		$save_tab     = in_array( $save_tab_raw, self::TS_TABS, true ) ? $save_tab_raw : '';
 		$is_new_ui    = ( '' !== $save_tab );
+
+		// These footer messages are no longer shown in the storefront modal.
+		foreach ( array( 'etryon_text_generating_hint', 'etryon_text_ai_disclaimer', 'etryon_text_bottom_terms' ) as $obsolete_option ) {
+			delete_option( $obsolete_option );
+		}
 
 		if ( $is_new_ui ) {
 			$tabs = $this->get_text_styles_tab_keys();
@@ -860,11 +858,6 @@ class Etryon_Settings {
 		$text_change_photo       = get_option( 'etryon_text_change_photo', '' );
 		$text_generate_now_btn   = get_option( 'etryon_text_generate_now_btn', '' );
 		$text_generating         = get_option( 'etryon_text_generating', '' );
-		$text_generating_hint    = get_option( 'etryon_text_generating_hint', '' );
-		if ( preg_match( '/^Usually\\s+20\\s*(?:-|–|—)\\s*40\\s*(?:s|sec(?:onds)?)\\b/i', $text_generating_hint ) ) {
-			$text_generating_hint = 'Usually 20–30s — your new look is on the way.';
-		}
-		$text_ai_disclaimer      = get_option( 'etryon_text_ai_disclaimer', '' );
 		$text_result_title       = get_option( 'etryon_text_result_title', '' );
 		$text_result_subtitle    = get_option( 'etryon_text_result_subtitle', '' );
 		$text_add_to_cart        = get_option( 'etryon_text_add_to_cart', '' );
@@ -876,7 +869,6 @@ class Etryon_Settings {
 		$text_history_title      = get_option( 'etryon_text_history_title', '' );
 		$text_previous           = get_option( 'etryon_text_previous', '' );
 		$text_next               = get_option( 'etryon_text_next', '' );
-		$text_bottom_terms       = get_option( 'etryon_text_bottom_terms', '' );
 
 		$style_surface_bg     = get_option( 'etryon_style_surface_bg', '' );
 		$style_primary_color  = get_option( 'etryon_style_primary_color', '' );

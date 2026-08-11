@@ -131,7 +131,6 @@ class Etryon_Frontend {
 				'generateNowBtn' => $this->get_text( 'etryon_text_generate_now_btn', __( 'Try it on now', 'etryon-virtual-try-on' ) ),
 				'preparingTryOn' => $this->get_text( 'etryon_text_preparing_tryon', __( 'Preparing try-on', 'etryon-virtual-try-on' ) ),
 				'processingImage' => $this->get_text( 'etryon_text_processing_image', __( 'Processing image', 'etryon-virtual-try-on' ) ),
-				'generatingHint' => $this->get_text( 'etryon_text_generating_hint', __( 'Usually 20–30s — your new look is on the way.', 'etryon-virtual-try-on' ) ),
 				'changePhoto' => $this->get_text( 'etryon_text_change_photo', __( 'Change photo', 'etryon-virtual-try-on' ) ),
 				'generating' => $this->get_text( 'etryon_text_generating', __( 'Generating…', 'etryon-virtual-try-on' ) ),
 				'resultTitle' => $this->get_text( 'etryon_text_result_title', __( 'LOOKS GREAT!', 'etryon-virtual-try-on' ) ),
@@ -141,8 +140,6 @@ class Etryon_Frontend {
 				'addToCart' => $this->get_text( 'etryon_text_add_to_cart', __( 'Add to cart', 'etryon-virtual-try-on' ) ),
 				'viewHistory' => $this->get_text( 'etryon_text_view_history', __( 'Generation history', 'etryon-virtual-try-on' ) ),
 				'historyTitle' => $this->get_text( 'etryon_text_history_title', __( 'Your try-ons', 'etryon-virtual-try-on' ) ),
-				'bottomTerms' => $this->get_text( 'etryon_text_bottom_terms', __( 'By using Virtual Try-On, you agree to our Terms of Service. Your photos are processed securely.', 'etryon-virtual-try-on' ) ),
-				'aiDisclaimer' => $this->get_text( 'etryon_text_ai_disclaimer', __( 'AI can make mistakes. Please review results.', 'etryon-virtual-try-on' ) ),
 				'addedMessage' => $this->get_text( 'etryon_text_cart_success_message', __( 'Added to cart successfully.', 'etryon-virtual-try-on' ) ),
 				'continueShopping' => $this->get_text( 'etryon_text_continue_shopping_btn', __( 'Continue shopping', 'etryon-virtual-try-on' ) ),
 				'viewCart' => $this->get_text( 'etryon_text_view_cart_btn', __( 'View cart', 'etryon-virtual-try-on' ) ),
@@ -411,9 +408,6 @@ EOT;
 
 	private function get_text( $key, $default ) {
 		$value = Etryon_I18n::translate_option( $key, $default );
-		if ( 'etryon_text_generating_hint' === $key && preg_match( '/^Usually\\s+20\\s*(?:-|–|—)\\s*40\\s*(?:s|sec(?:onds)?)\\b/i', $value ) ) {
-			return $default;
-		}
 		if ( 'etryon_text_recent_photo_btn' === $key && 'Use Recent Photo' === $value ) {
 			return __( 'Use recent upload', 'etryon-virtual-try-on' );
 		}
@@ -627,11 +621,6 @@ EOT;
 		if ( ! $product || ! $this->is_tryon_enabled_for_product( $product ) ) {
 			return;
 		}
-		$etryon_modal_bottom_terms = $this->get_text(
-			'etryon_text_bottom_terms',
-			__( 'By using Virtual Try-On, you agree to our Terms of Service. Your photos are processed securely and deleted after use.', 'etryon-virtual-try-on' )
-		);
-
 		include ETRYON_TRYON_PLUGIN_DIR . 'public/modal-markup.php';
 	}
 }

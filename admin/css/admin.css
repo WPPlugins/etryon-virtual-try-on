@@ -1334,6 +1334,11 @@
   gap: 12px;
 }
 
+/* Marketing keeps its save actions outside the body, so restore the card gutter here only. */
+.etryon-marketing-submit {
+  padding: 0 24px 24px;
+}
+
 .etryon-admin-list {
   display: grid;
   gap: 12px;
@@ -1548,6 +1553,11 @@
 
   .etryon-admin-card__head,
   .etryon-admin-card__body {
+    padding-left: 18px;
+    padding-right: 18px;
+  }
+
+  .etryon-marketing-submit {
     padding-left: 18px;
     padding-right: 18px;
   }

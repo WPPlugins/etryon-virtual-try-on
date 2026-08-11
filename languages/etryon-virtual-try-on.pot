@@ -155,15 +155,6 @@ msgstr ""
 msgid "Complete"
 msgstr ""
 
-#: public/modal-markup.php:214
-msgid "Usually 10–30 sec — your new look is on the way."
-msgstr ""
-
-#: public/modal-markup.php:216
-#: includes/class-etryon-frontend.php:93
-msgid "AI can make mistakes. Please review results."
-msgstr ""
-
 #: public/modal-markup.php:222
 #: admin/views/dashboard.php:200
 msgid "Previous"
@@ -180,14 +171,6 @@ msgstr ""
 
 #: public/modal-markup.php:241
 msgid "Uploading photo…"
-msgstr ""
-
-#: public/modal-markup.php:259
-msgid "By using Virtual Try-On, you agree to our Terms of Service."
-msgstr ""
-
-#: public/modal-markup.php:260
-msgid "Your photos are processed securely and deleted after use."
 msgstr ""
 
 #: public/modal-markup.php:267
@@ -338,22 +321,12 @@ msgstr ""
 msgid "See your virtual try-on instantly"
 msgstr ""
 
-#: includes/class-etryon-frontend.php:84
-msgid "Usually 20–30s — your new look is on the way."
-msgstr ""
-
 #: includes/class-etryon-frontend.php:90
 msgid "Generation history"
 msgstr ""
 
 #: includes/class-etryon-frontend.php:91
 msgid "Your try-ons"
-msgstr ""
-
-#: includes/class-etryon-frontend.php:92
-msgid ""
-"By using Virtual Try-On, you agree to our Terms of Service. Your photos are "
-"processed securely and deleted after use."
 msgstr ""
 
 #: includes/class-etryon-frontend.php:97
