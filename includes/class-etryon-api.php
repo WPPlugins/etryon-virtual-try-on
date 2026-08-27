@@ -219,7 +219,7 @@ class Etryon_Api {
 	/**
 	 * Create try-on task.
 	 *
-	 * @param array $params Keys: user_photo_url, garment_url or garment_image_url, aspect_ratio, background, beauty_enabled, client_request_id (optional).
+	 * @param array $params Keys: user_photo_url, garment_url or garment_image_url, product_title, variant_title, aspect_ratio, background, beauty_enabled, client_request_id (optional).
 	 * @return array{ task_id?: string, error?: string }
 	 */
 	public function create_task( $params ) {
@@ -241,6 +241,8 @@ class Etryon_Api {
 		$body = array(
 			'user_photo_url'    => $user_photo_url,
 			'garment_url'       => $garment_url,
+			'product_title'     => isset( $params['product_title'] ) ? sanitize_text_field( (string) $params['product_title'] ) : '',
+			'variant_title'     => isset( $params['variant_title'] ) ? sanitize_text_field( (string) $params['variant_title'] ) : '',
 			'aspect_ratio'      => isset( $params['aspect_ratio'] ) ? (string) $params['aspect_ratio'] : 'auto',
 			'background'        => $this->normalize_background_key( isset( $params['background'] ) ? (string) $params['background'] : 'none' ),
 			'beauty_enabled'    => ! empty( $params['beauty_enabled'] ),

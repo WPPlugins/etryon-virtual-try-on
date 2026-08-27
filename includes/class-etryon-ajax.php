@@ -1416,11 +1416,30 @@ class Etryon_Ajax {
 		$garment_url = isset( $garment['url'] ) ? (string) $garment['url'] : $garment_url;
 
 		$background_choice = Etryon_Settings::get_instance()->pick_background_key_for_generation( $product_id );
+		$product_title      = '';
+		$variant_title      = '';
+		$product            = function_exists( 'wc_get_product' ) ? wc_get_product( $product_id ) : false;
+		if ( $product ) {
+			$product_title = wp_strip_all_tags( (string) $product->get_name() );
+		}
+		if ( $variation_id && function_exists( 'wc_get_product' ) ) {
+			$variation = wc_get_product( $variation_id );
+			if ( $variation ) {
+				if ( function_exists( 'wc_get_formatted_variation' ) ) {
+					$variant_title = wp_strip_all_tags( (string) wc_get_formatted_variation( $variation, true, true, true ) );
+				}
+				if ( '' === trim( $variant_title ) ) {
+					$variant_title = wp_strip_all_tags( (string) $variation->get_name() );
+				}
+			}
+		}
 
 		$result = $api->create_task(
 			array(
 				'user_photo_url'    => $photo_url,
 				'garment_image_url' => $garment_url,
+				'product_title'     => $product_title,
+				'variant_title'     => $variant_title,
 				'aspect_ratio'      => get_option( 'etryon_aspect_ratio', '1:1' ),
 				'background'        => $background_choice,
 				'beauty_enabled'    => ( (int) get_option( 'etryon_beauty_enabled', 0 ) ) ? true : false,
