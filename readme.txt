@@ -1,43 +1,50 @@
 === Etryon Virtual Try-On ===
 
 Contributors: kevin52718
-Tags: woocommerce, e-commerce, fashion, products, ai
+Tags: woocommerce, virtual-try-on, ai-try-on, fashion, e-commerce
 Requires at least: 6.2
-Tested up to: 7.0
+Tested up to: 7.1.3
 Requires PHP: 7.4
 Requires Plugins: woocommerce
-Stable tag: 1.0.34
+Stable tag: 1.0.35
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-AI virtual try-on for WooCommerce—shoppers preview outfits before buying. Requires WooCommerce and a free Etryon account with API key.
+Add AI virtual try-on to WooCommerce product pages. Shoppers preview selected products, get style tips, and add to cart.
 
 == Description ==
 
-Give your WooCommerce shoppers a clearer picture before they check out. Etryon Virtual Try-On adds a try-on button on product pages so customers can upload or capture a full-body photo and see an AI-generated preview wearing the selected product or variation.
+Add an AI virtual try-on experience to your WooCommerce product pages. Shoppers can upload or take a full-body photo, preview the product they are viewing, get an AI Shopping Guide after the result, and continue to cart without leaving the try-on flow.
+
+ETRYON is built for fashion and apparel stores that want shoppers to visualize a product on themselves before deciding what to buy. The generated image is a visual preview; it does not measure the shopper or guarantee fit, sizing, color, or fabric accuracy.
 
 = Why stores use virtual try-on =
 
-* **Purchase confidence** — Help customers decide with a visual preview instead of guessing fit or style from product photos alone.
-* **Fewer “will it look on me?” doubts** — Especially useful for apparel, accessories, and variant-heavy catalogs.
-* **Smoother path to cart** — Shoppers can try on, review results in a history tab, and add to cart from the same modal.
-* **Merchant control** — Choose which products get try-on, set daily limits, customize button text and styling, and manage image retention on your site.
+* **Product-page try-on** — Shoppers preview the product they are browsing on their uploaded or captured photo.
+* **A guided path to cart** — Review results and history, choose available product options, use a configured offer, and add the item to cart from the modal.
+* **AI Shopping Guide** — When enabled, show a short style verdict, occasion suggestions, or a styling tip after the try-on.
+* **Controls for your catalog and storefront** — Choose eligible products or categories, configure backgrounds and generation options, customize storefront text and styles, set daily limits, and manage image retention.
+* **Usage insights** — Review try-on activity and supported funnel events in the admin dashboard.
 
-Can help reduce returns driven by style or fit uncertainty—not a substitute for your sizing policy or support process.
+Virtual try-on is a visual aid for exploring style. It is not a sizing tool or a substitute for product measurements, your sizing policy, or customer support.
 
 = How it works =
 
-On a supported product page, shoppers open the try-on modal, provide a photo (upload or camera), and receive a generated image. Variable products use the selected variation’s garment image when applicable.
+On a supported WooCommerce product page, shoppers open the try-on modal and upload or capture a photo (camera availability depends on the device and browser). ETRYON generates a visual preview using the current product image. For variable products, it uses the selected variation’s image when one is available. Shoppers can review the result, get the AI Shopping Guide when enabled, view previous try-ons, and add the product to cart. Merchants can optionally configure an offer prompt and coupon for the post-try-on flow.
 
 **Live demo:** Try it on our [WooCommerce demo store](https://demo.etryon.ai/)—no plugin install required.
 
 = Key features =
 
-* Try-on modal on single product pages (WooCommerce)
-* Upload or camera capture; recent uploads for returning shoppers
-* Try-on history tab; add to cart from the modal
-* Admin: setup wizard, generation options (aspect ratio, background, beauty), product availability rules, text & styles, images & storage
-* Server-side API key; domain validation via `X-Site-Domain`
+* AI-generated visual try-on on WooCommerce single product pages
+* Photo upload or camera capture, plus recent uploads for returning shoppers
+* Product-aware previews, including the selected variation image when available
+* AI Shopping Guide with style and occasion cues; language can match the storefront
+* Try-on history, larger result preview, product options, and add to cart in the modal
+* Optional post-try-on offer prompt with merchant-configured coupon and discount text
+* Merchant controls for product/category availability, daily limits, aspect ratio, backgrounds, beauty settings, storefront text/styles, and image retention
+* Admin dashboard for connection status, usage, generation jobs, and supported funnel events
+* API key is used server-side; site-domain validation helps protect API access
 
 = Requirements =
 
@@ -62,7 +69,7 @@ Yes. Browse products and use Virtual Try-On on https://demo.etryon.ai/ (no WordP
 
 = How can this help my store? =
 
-Virtual try-on is designed to give shoppers a clearer sense of how an item may look on them before purchase. Many apparel stores use it to build confidence and reduce uncertainty-driven returns—especially when product photos alone are not enough. Your results will vary based on catalog, imagery, and how you promote try-on on product pages.
+Virtual try-on gives shoppers an AI-generated visual preview of the product they are viewing. The modal also supports try-on history and adding the item to cart; merchants can enable the AI Shopping Guide and configure a post-try-on offer. Results depend on the product image and shopper photo. The preview does not determine fit or size and should be used alongside your product measurements and sizing information.
 
 = Do I need an Etryon account? =
 
@@ -122,6 +129,10 @@ By default, uninstalling the plugin **does not** delete its options or custom da
 9. Images & Storage: upload limits, retention, and uninstall guidance.
 
 == Changelog ==
+
+= 1.0.35 =
+* Fixed the post-try-on offer card so its configured headline remains visible when no style verdict is available.
+* Verified compatibility with WordPress 7.1.3 and WooCommerce 11.2.1.
 
 = 1.0.34 =
 * Added product-aware try-on generation using the current WooCommerce product and selected variation.

@@ -533,7 +533,12 @@
 				guide.append(styleTip);
 			}
 		} else {
-			card.find('.etryon-tryon-post-offer__guide-layout').remove();
+			card.find('.etryon-tryon-post-offer__guide').remove();
+			if (cfg) {
+				card.find('.etryon-tryon-post-offer__guide-image').attr('src', resultImg.attr('src') || '');
+			} else {
+				card.find('.etryon-tryon-post-offer__guide-layout').remove();
+			}
 		}
 		if (cfg) {
 			card.find('.etryon-tryon-post-offer__offer').show();
