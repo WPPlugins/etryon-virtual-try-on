@@ -6,7 +6,7 @@ Requires at least: 6.2
 Tested up to: 7.1.3
 Requires PHP: 7.4
 Requires Plugins: woocommerce
-Stable tag: 1.0.35
+Stable tag: 1.0.36
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -129,6 +129,10 @@ By default, uninstalling the plugin **does not** delete its options or custom da
 9. Images & Storage: upload limits, retention, and uninstall guidance.
 
 == Changelog ==
+
+= 1.0.36 =
+* Send feedback and optional screenshots from plugin settings after connecting your Etryon account. The form shows when it is sending, confirms receipt, and keeps your message if you need to retry.
+* Improved the cart confirmation layout for longer custom button labels.
 
 = 1.0.35 =
 * Fixed the post-try-on offer card so its configured headline remains visible when no style verdict is available.

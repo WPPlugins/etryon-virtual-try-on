@@ -1,4 +1,57 @@
 (function () {
+  document.addEventListener('DOMContentLoaded', function () {
+    var root = document.getElementById('etryon-feedback-root');
+    var hero = document.querySelector('.etryon-admin-hero');
+    if (!root || !hero) return;
+    hero.appendChild(root); root.hidden = false;
+    var overlay = root.querySelector('[data-feedback-overlay]');
+    var form = root.querySelector('[data-feedback-form]');
+    var notice = root.querySelector('[data-feedback-notice]');
+    var submit = form ? form.querySelector('[type="submit"]') : null;
+    var success = root.querySelector('[data-feedback-success]');
+    root.querySelector('[data-feedback-open]').addEventListener('click', function () { overlay.hidden = false; if (notice) notice.textContent = ''; if (success) success.hidden = true; if (form) form.hidden = false; });
+    root.querySelector('[data-feedback-close]').addEventListener('click', function () { if (!submit || !submit.disabled) overlay.hidden = true; });
+    overlay.addEventListener('click', function (event) { if (event.target === overlay && (!submit || !submit.disabled)) overlay.hidden = true; });
+    if (!form) return;
+    root.querySelector('[data-feedback-done]').addEventListener('click', function () { overlay.hidden = true; });
+    var names = root.querySelector('[data-feedback-file-names]');
+    form.elements.images.addEventListener('change', function () { names.textContent = Array.from(this.files || []).map(function (file) { return file.name; }).join(', ') || 'No images selected'; });
+    function encodeImage(file) { return new Promise(function (resolve, reject) {
+      var reader = new FileReader(); reader.onload = function () { resolve(String(reader.result).split(',')[1]); }; reader.onerror = reject; reader.readAsDataURL(file);
+    }); }
+    async function prepareImage(file) {
+      if (file.size <= 1048576) return encodeImage(file);
+      var url = URL.createObjectURL(file);
+      try {
+        var image = new Image(); image.src = url; await image.decode();
+        var scale = Math.min(1, 1920 / Math.max(image.naturalWidth, image.naturalHeight));
+        var canvas = document.createElement('canvas'); canvas.width = Math.max(1, Math.round(image.naturalWidth * scale)); canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+        var context = canvas.getContext('2d'); if (!context) throw new Error('Unable to process the image.');
+        context.fillStyle = '#fff'; context.fillRect(0, 0, canvas.width, canvas.height); context.drawImage(image, 0, 0, canvas.width, canvas.height);
+        for (var quality of [0.88, 0.75, 0.6, 0.45]) {
+          var blob = await new Promise(function (resolve) { canvas.toBlob(resolve, 'image/jpeg', quality); });
+          if (blob && blob.size <= 1048576) return encodeImage(blob);
+        }
+        throw new Error('This image is too detailed to upload. Please choose a smaller image.');
+      } finally { URL.revokeObjectURL(url); }
+    }
+    form.addEventListener('submit', async function (event) {
+      event.preventDefault(); if (submit.disabled) return; notice.textContent = ''; submit.disabled = true;
+      submit.setAttribute('aria-busy', 'true'); submit.classList.add('etryon-feedback-sending'); submit.textContent = 'Sending…';
+      try {
+        var files = Array.from(form.elements.images.files || []);
+        if (files.length > 3 || files.some(function (file) { return file.size > 10 * 1048576 || ['image/jpeg', 'image/png', 'image/webp'].indexOf(file.type) < 0; })) throw new Error('Choose up to 3 JPEG, PNG or WebP images, each up to 10 MB.');
+        var images = await Promise.all(files.map(prepareImage));
+        var payload = { category: 'feedback', email: form.elements.email.value, message: form.elements.message.value, source_page: root.dataset.page, images: images };
+        var data = new FormData(); data.set('action', 'etryon_submit_feedback'); data.set('nonce', root.dataset.nonce); data.set('payload', JSON.stringify(payload));
+        var response = await fetch(window.ajaxurl, { method: 'POST', credentials: 'same-origin', body: data });
+        var result = await response.json();
+        if (!response.ok || !result.success) throw new Error(result.data && result.data.message || 'Unable to send feedback. Please try again.');
+        form.reset(); names.textContent = 'No images selected'; form.hidden = true; success.hidden = false;
+      } catch (error) { notice.textContent = error.message || 'Unable to send feedback. Please try again.'; }
+      finally { submit.disabled = false; submit.removeAttribute('aria-busy'); submit.classList.remove('etryon-feedback-sending'); submit.textContent = 'Submit feedback'; }
+    });
+  });
   function closeAllSelects(except) {
     document.querySelectorAll('[data-etryon-select].is-open').forEach(function (select) {
       if (except && select === except) return;

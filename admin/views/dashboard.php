@@ -16,11 +16,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 			<div>
 				<p class="etryon-admin-hero__eyebrow"><?php esc_html_e( 'Overview', 'etryon-virtual-try-on' ); ?></p>
 				<h1><?php esc_html_e( 'Etryon Try-On Dashboard', 'etryon-virtual-try-on' ); ?></h1>
-				<p class="etryon-admin-hero__desc"><?php esc_html_e( 'View connection status, try-ons, and recent generation activity.', 'etryon-virtual-try-on' ); ?></p>
-			</div>
-			<div class="etryon-admin-badges">
-				<span class="etryon-admin-badge"><?php esc_html_e( 'Connection', 'etryon-virtual-try-on' ); ?> <strong><?php echo ! empty( $api_key ) ? esc_html__( 'Ready', 'etryon-virtual-try-on' ) : esc_html__( 'Not set', 'etryon-virtual-try-on' ); ?></strong></span>
-				<span class="etryon-admin-badge"><?php esc_html_e( 'Site security', 'etryon-virtual-try-on' ); ?> <strong><?php echo $is_https ? esc_html__( 'HTTPS', 'etryon-virtual-try-on' ) : esc_html__( 'HTTP only', 'etryon-virtual-try-on' ); ?></strong></span>
+				<p class="etryon-admin-hero__desc"><?php esc_html_e( 'View try-ons and recent generation activity.', 'etryon-virtual-try-on' ); ?></p>
 			</div>
 		</div>
 

@@ -10,6 +10,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 class Etryon_Api {
+	public function submit_merchant_feedback( $payload ) {
+		return $this->request( 'POST', 'v1/wordpress/feedback', $payload, '', 45 );
+	}
 
 	/** Generate a server-side shopping guide for a completed try-on. */
 	public function get_style_verdict( $payload ) {

@@ -180,8 +180,57 @@ class Etryon_Admin {
 	private function __construct() {
 		add_action( 'admin_menu', array( $this, 'register_menu' ), 20 );
 		add_action( 'admin_enqueue_scripts', array( $this, 'enqueue_assets' ) );
+		add_action( 'admin_footer', array( $this, 'render_feedback_dialog' ) );
+		add_action( 'wp_ajax_etryon_submit_feedback', array( $this, 'submit_feedback' ) );
 		add_filter( 'admin_footer_text', array( $this, 'filter_admin_footer_text' ), 20 );
 		add_filter( 'update_footer', array( $this, 'filter_update_footer_text' ), 20 );
+	}
+
+	public function submit_feedback() {
+		if ( ! current_user_can( 'manage_options' ) || ! check_ajax_referer( 'etryon_feedback', 'nonce', false ) ) {
+			wp_send_json_error( array( 'message' => 'Unauthorized.' ), 403 );
+		}
+		$api = new Etryon_Api();
+		if ( '' === trim( $api->get_api_key() ) ) {
+			wp_send_json_error( array( 'message' => __( 'Please bind your Etryon API key before sending feedback.', 'etryon-virtual-try-on' ) ), 403 );
+		}
+		$raw = isset( $_POST['payload'] ) ? wp_unslash( $_POST['payload'] ) : '';
+		if ( ! is_string( $raw ) || strlen( $raw ) > 4300000 ) {
+			wp_send_json_error( array( 'message' => 'Feedback is too large.' ), 400 );
+		}
+		$payload = json_decode( $raw, true );
+		if ( ! is_array( $payload ) ) wp_send_json_error( array( 'message' => 'Invalid feedback.' ), 400 );
+		$payload['plugin_version'] = ETRYON_TRYON_VERSION;
+		$result = $api->submit_merchant_feedback( $payload );
+		if ( 200 !== (int) $result['code'] || empty( $result['body']['ok'] ) ) {
+			wp_send_json_error( array( 'message' => isset( $result['body']['error']['message'] ) ? $result['body']['error']['message'] : 'Unable to send feedback. Please try again.' ), 400 );
+		}
+		wp_send_json_success();
+	}
+
+	public function render_feedback_dialog() {
+		if ( ! $this->is_etryon_admin_page() || ! current_user_can( 'manage_options' ) ) return;
+		$api = new Etryon_Api();
+		$feedback_key_bound = '' !== trim( $api->get_api_key() );
+		?>
+		<div id="etryon-feedback-root" data-nonce="<?php echo esc_attr( wp_create_nonce( 'etryon_feedback' ) ); ?>" data-page="<?php echo esc_attr( isset( $_GET['page'] ) ? sanitize_key( wp_unslash( $_GET['page'] ) ) : '' ); ?>" hidden>
+			<button type="button" class="etryon-admin-btn etryon-admin-btn--primary" data-feedback-open><?php esc_html_e( 'Send feedback', 'etryon-virtual-try-on' ); ?></button>
+			<div class="etryon-feedback-overlay" data-feedback-overlay hidden><section role="dialog" aria-modal="true" aria-labelledby="etryon-feedback-title" class="etryon-feedback-dialog">
+				<div class="etryon-feedback-head"><h2 id="etryon-feedback-title"><?php esc_html_e( 'Send feedback', 'etryon-virtual-try-on' ); ?></h2><button type="button" data-feedback-close aria-label="<?php esc_attr_e( 'Close', 'etryon-virtual-try-on' ); ?>">×</button></div>
+				<p><?php esc_html_e( 'Your feedback helps us make Etryon better. Share a problem or an idea with us.', 'etryon-virtual-try-on' ); ?></p>
+				<?php if ( ! $feedback_key_bound ) : ?>
+					<p role="status"><?php esc_html_e( 'Please bind your Etryon API key before sending feedback.', 'etryon-virtual-try-on' ); ?></p>
+					<a class="etryon-admin-btn etryon-admin-btn--primary" href="<?php echo esc_url( admin_url( 'admin.php?page=etryon-dashboard' ) ); ?>"><?php esc_html_e( 'Go to Dashboard', 'etryon-virtual-try-on' ); ?></a>
+				<?php else : ?>
+				<form data-feedback-form>
+				<label><?php esc_html_e( 'Email', 'etryon-virtual-try-on' ); ?><input name="email" type="email" maxlength="254" required /></label><label><?php esc_html_e( 'Message', 'etryon-virtual-try-on' ); ?><textarea name="message" maxlength="5000" rows="5" required></textarea></label>
+				<div class="etryon-feedback-upload"><span class="etryon-feedback-upload-title"><?php esc_html_e( 'Add screenshots', 'etryon-virtual-try-on' ); ?> <span><?php esc_html_e( '(optional)', 'etryon-virtual-try-on' ); ?></span></span><label class="etryon-feedback-upload-button"><?php esc_html_e( 'Choose images', 'etryon-virtual-try-on' ); ?><input class="etryon-feedback-file" name="images" type="file" accept="image/jpeg,image/png,image/webp" multiple /></label><span class="etryon-feedback-file-names" data-feedback-file-names aria-live="polite"><?php esc_html_e( 'No images selected', 'etryon-virtual-try-on' ); ?></span><small><?php esc_html_e( 'Up to 3 images, 10 MB each.', 'etryon-virtual-try-on' ); ?></small></div>
+				<p data-feedback-notice role="alert"></p><button class="etryon-admin-btn etryon-admin-btn--primary" type="submit"><?php esc_html_e( 'Submit feedback', 'etryon-virtual-try-on' ); ?></button></form>
+				<div class="etryon-feedback-success" data-feedback-success role="status" hidden><span class="etryon-feedback-success-icon" aria-hidden="true">✓</span><h3><?php esc_html_e( 'Thank you for your feedback!', 'etryon-virtual-try-on' ); ?></h3><p><?php esc_html_e( 'Your message has been received. We appreciate you helping us improve Etryon.', 'etryon-virtual-try-on' ); ?></p><button type="button" class="etryon-admin-btn etryon-admin-btn--primary" data-feedback-done><?php esc_html_e( 'Done', 'etryon-virtual-try-on' ); ?></button></div>
+				<?php endif; ?>
+			</section></div>
+		</div>
+		<?php
 	}
 
 	public function filter_admin_footer_text( $text ) {
